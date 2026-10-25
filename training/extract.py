@@ -45,14 +45,20 @@ ARCHIVES = {
     ('03', 'train'): '1DG0rZXwoROBd5Pl-3dqkd7BvsCiLBHlZ',
 }
 
-# Same clips as RGB frames (separate Drive files, separate quota).
+# Same clips as RGB frames (separate Drive files, separate quota). The
+# KArSL-190 and KArSL-502 frame sets carry the same 0071-0170 archive under
+# their own IDs, so they serve as further fallbacks.
 FRAME_ARCHIVES = {
-    ('01', 'test'): '1-ZAaNXNalBTs1SHLMza-tEYWU5YmLm3P',
-    ('02', 'test'): '1LlwTOQlbd6nA7csLGZ82YnPFf2AqzbWF',
-    ('03', 'test'): '1N_3RrGlp3czhRPIvn1Mumn-a85DKdpCh',
-    ('01', 'train'): '1UquUYU7kPQXBcNUnwSF000z-5pEvFP1j',
-    ('02', 'train'): '1UnrCZxdOim2M5Dcbe-5TAU04iCuobWFr',
-    ('03', 'train'): '1PmgG3vu1a2rfxE_NAwuMwFoXflQxQYnL',
+    ('01', 'test'): ['1-ZAaNXNalBTs1SHLMza-tEYWU5YmLm3P'],
+    ('02', 'test'): ['1LlwTOQlbd6nA7csLGZ82YnPFf2AqzbWF'],
+    ('03', 'test'): ['1N_3RrGlp3czhRPIvn1Mumn-a85DKdpCh'],
+    ('01', 'train'): ['1UquUYU7kPQXBcNUnwSF000z-5pEvFP1j'],
+    ('02', 'train'): ['1UnrCZxdOim2M5Dcbe-5TAU04iCuobWFr'],
+    ('03', 'train'): [
+        '1PmgG3vu1a2rfxE_NAwuMwFoXflQxQYnL',
+        '1c_bN373Yl7wB011gSZFYXbnSZyrMxndD',  # KArSL-190
+        '1PRYsJVKqbK5Um0H52QX5ikhkVQlyTO4C',  # KArSL-502
+    ],
 }
 MAX_PER_SIGN = int(os.environ.get('MAX_PER_SIGN', '0'))
 
@@ -154,7 +160,13 @@ def run(signer, split):
                 download(ARCHIVES[(signer, split)], archive)
             except QuotaError:
                 print(f'{signer}/{split}: raw videos refused, using RGB frames', flush=True)
-                download(FRAME_ARCHIVES[(signer, split)], archive)
+                for i, file_id in enumerate(FRAME_ARCHIVES[(signer, split)]):
+                    try:
+                        download(file_id, archive)
+                        break
+                    except QuotaError:
+                        if i == len(FRAME_ARCHIVES[(signer, split)]) - 1:
+                            raise
         subprocess.run(['7z', 'x', '-y', f'-o{work}', str(archive)], check=True, stdout=subprocess.DEVNULL)
         archive.unlink()
 
