@@ -7,12 +7,23 @@
     <meta name="description" content="يحوّل لغة الإشارة إلى كلام مسموع من كاميرا الهاتف." />
     <title>إشارة</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="إشارة" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   </head>
   <body>
     <div class="app">
       <header class="bar-top">
         <h1 class="name">إشارة</h1>
-        <p class="fps" id="fps" aria-label="معدل الإطارات" hidden></p>
+        <div class="bar-end">
+          <p class="fps" id="fps" aria-label="معدل الإطارات" hidden></p>
+          <button class="install" id="install" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" /></svg>
+            ثبّت التطبيق
+          </button>
+        </div>
       </header>
 
       <main class="stage-row">

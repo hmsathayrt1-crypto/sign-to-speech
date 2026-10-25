@@ -59,7 +59,7 @@ body {
 
 .bar-top {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
 }
 
@@ -68,6 +68,47 @@ body {
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--amber);
+}
+
+.bar-end {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.install {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--amber);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1.5px var(--amber);
+  cursor: pointer;
+}
+
+.install:hover {
+  background: rgb(255 176 32 / 0.12);
+}
+
+.install svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.install[hidden] {
+  display: none;
 }
 
 .fps {

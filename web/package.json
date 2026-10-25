@@ -5,7 +5,7 @@
   "scripts": {
     "assets": "node scripts/fetch-assets.mjs",
     "dev": "npm run assets && vite",
-    "build": "npm run assets && vite build",
+    "build": "npm run assets && vite build && node scripts/build-sw.mjs",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler pages deploy dist --project-name sign-to-speech"
   },

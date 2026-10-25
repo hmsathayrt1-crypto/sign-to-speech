@@ -5,6 +5,7 @@ import { frameVector, hasLeftHand, hasRightHand } from './features.js';
 import { CONFIDENT, UNSURE, createRecognizer } from './recognizer.js';
 import { speak, stopSpeaking } from './speech.js';
 import { buildSentence } from './sentence.js';
+import { registerServiceWorker, setupInstall } from './pwa.js';
 
 const app = document.querySelector('.app');
 const video = document.getElementById('video');
@@ -351,3 +352,8 @@ document.addEventListener('visibilitychange', () => {
 
 app.dataset.state = 'idle';
 renderTray();
+registerServiceWorker();
+setupInstall(document.getElementById('install'), (line, sub) => {
+  setBoard(line, sub);
+  holdBoard(6000);
+});

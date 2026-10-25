@@ -40,6 +40,11 @@ npm run build        # also fetches the MediaPipe model and wasm into public/
   sign-id sequences read as correct Arabic.
 - UI changes: follow the `impeccable` skill and run its detector.
 
+- Offline cache: `npm run build` writes `dist/sw.js` (scripts/build-sw.mjs)
+  with a content hash per file. Under `npx vite preview`, load the page,
+  wait for `navigator.serviceWorker.ready`, start the camera, then set the
+  browser context offline, reload and start again: it must still run.
+
 ## 3. Deploy
 
 ```bash
