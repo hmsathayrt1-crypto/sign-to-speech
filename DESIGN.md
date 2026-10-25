@@ -37,6 +37,17 @@ screens). UI at 400–700. No other faces.
 - **Primary button**: full width, 64px tall, amber fill when idle, amber
   outline while running.
 
+- **Dictionary (القاموس)**: full-screen view over the app (#guide, back
+  button closes it). How-to steps on a black panel with amber step
+  numbers; amber note on the vocabulary limit; search field; category pills
+  (amber fill when pressed); grid of black LED tiles, each a looping
+  skeleton of the sign over the dot texture with the word beneath. Tile
+  detail: large skeleton, word at board-line scale, example sentence,
+  amber "try with the camera" action, hear and slow-motion toggles.
+- **Sign skeleton**: head ring, neck, shoulders and arms in faint warm
+  white; the signer's right hand amber, left hand warm white; mirror view
+  (right hand on screen right), fitted to the sign's own movement.
+
 ## Layout
 Phone: header, stage, board, button stacked. Wide screens (≥900px, landscape):
 stage on the start side, board and button on the other, so the person across

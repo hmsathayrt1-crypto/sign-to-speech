@@ -19,7 +19,11 @@
         <h1 class="name">إشارة</h1>
         <div class="bar-end">
           <p class="fps" id="fps" aria-label="معدل الإطارات" hidden></p>
-          <button class="install" id="install" type="button" hidden>
+          <button class="head-btn" id="open-guide" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2zm0 0v13" /></svg>
+            القاموس
+          </button>
+          <button class="head-btn install" id="install" type="button" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" /></svg>
             ثبّت التطبيق
           </button>
@@ -40,6 +44,7 @@
               <path d="M24 34V14a4 4 0 0 1 8 0v16m0-4V10a4 4 0 0 1 8 0v20m0-12a4 4 0 0 1 8 0v18c0 12-7 20-17 20-7 0-11-3-15-9l-6-10a4 4 0 0 1 7-4l5 7" />
             </svg>
             <p>ضع الهاتف أمامك بحيث تظهر يداك وصدرك.</p>
+            <button class="idle-guide" type="button" data-open-guide>الإشارات التي أفهمها</button>
           </div>
         </div>
 
@@ -89,6 +94,69 @@
         </p>
       </footer>
     </div>
+
+    <section class="guide" id="guide" aria-labelledby="guide-title" hidden>
+      <header class="guide-top">
+        <button class="guide-back" id="guide-back" type="button" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+        <h2 class="guide-title" id="guide-title">القاموس</h2>
+        <span class="guide-count" id="guide-count"></span>
+      </header>
+
+      <div class="guide-list" id="guide-list">
+        <section class="howto" aria-labelledby="howto-title">
+          <h3 id="howto-title">كيف تؤشّر</h3>
+          <ol>
+            <li><strong>ضع الهاتف أمامك</strong> على بعد ذراع، بحيث يظهر رأسك وصدرك ويداك.</li>
+            <li><strong>ارفع يديك</strong> وأشِر الكلمة مرة واحدة، بسرعتك العادية.</li>
+            <li><strong>أنزل يديك</strong> بعد كل كلمة. هكذا يعرف التطبيق أن الكلمة انتهت.</li>
+            <li><strong>اضغط «انطق الجملة»</strong> بعد آخر كلمة، فتُقرأ الجملة كاملة.</li>
+          </ol>
+          <p class="howto-note">أفهم هذه الكلمات المئة فقط، من لغة الإشارة السعودية. كلمات مثل «مرحبا» و«شكراً» غير موجودة بعد.</p>
+        </section>
+
+        <div class="guide-tools">
+          <label class="guide-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
+            <input id="guide-search" type="search" placeholder="ابحث عن كلمة" autocomplete="off" />
+          </label>
+          <div class="guide-cats" id="guide-cats" role="group" aria-label="الفئات"></div>
+        </div>
+
+        <ul class="sign-grid" id="sign-grid"></ul>
+        <p class="guide-empty" id="guide-empty" hidden>لا توجد كلمة بهذا الاسم.</p>
+      </div>
+
+      <article class="sign-detail" id="sign-detail" hidden>
+        <div class="detail-stage">
+          <canvas id="detail-canvas" aria-hidden="true"></canvas>
+          <span class="detail-side detail-side-left">يسار</span>
+          <span class="detail-side detail-side-right">يمين</span>
+        </div>
+        <div class="detail-body">
+          <h3 class="detail-word" id="detail-word"></h3>
+          <p class="detail-cat" id="detail-cat"></p>
+          <p class="detail-example" id="detail-example"></p>
+          <div class="detail-actions">
+            <button class="go detail-try" id="detail-try" type="button">
+              <svg class="go-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" /></svg>
+              جرّبها بالكاميرا
+            </button>
+            <button class="tray-btn" id="detail-hear" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></svg>
+              اسمعها
+            </button>
+            <button class="tray-btn" id="detail-slow" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5" /><path d="M12 13V9.5M9.5 3h5" /></svg>
+              ببطء
+            </button>
+          </div>
+          <p class="detail-hint">الشكل كأنك تنظر في مرآة: اليد البرتقالية هي يدك اليمنى.</p>
+        </div>
+      </article>
+    </section>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

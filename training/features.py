@@ -31,8 +31,9 @@ FRAME_DIM = FACE_SLICE.stop  # 378
 def frame_vector(result):
     """Flattens a MediaPipe HolisticLandmarkerResult into FRAME_DIM floats.
 
-    MediaPipe labels hands as if the image were mirrored: its "left" hand is
-    the signer's right hand. We store by the signer's own side.
+    KArSL videos are mirrored (Kinect records like a mirror), so MediaPipe's
+    "left" hand is the signer's right hand; the browser mirrors the camera
+    frame to match. We store by the signer's own side.
     """
     v = np.zeros(FRAME_DIM, dtype=np.float32)
     if result.pose_landmarks:

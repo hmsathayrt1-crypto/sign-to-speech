@@ -20,8 +20,13 @@ The browser and Python must turn a frame into the same 378 numbers.
   `holistic_landmarker/float16/1`, downloaded by `web/scripts/fetch-assets.mjs`.
   `extract.py` reads it from `web/public/mediapipe/`, so run `npm run assets`
   in `web/` first.
-- MediaPipe labels hands as if the frame were mirrored: its "left" hand is
-  the signer's right. Both feature files store hands by the signer's side.
+- KArSL videos are mirrored (Kinect), so MediaPipe's "left" hand is the
+  signer's right. The browser mirrors the camera frame before MediaPipe
+  (`mirroredFrame()` in main.js) to match. Both feature files store hands by
+  the signer's side. Test end to end with an `hflip`-ed KArSL video as the
+  fake camera; an unflipped one no longer matches a real phone.
+- The dictionary animations come from `python make_guide.py`; rerun it after
+  retraining (it picks each sign's clearest clip with the current model).
 - Normalization (shoulder centring, hand-local coordinates) is inside the
   model (`Normalize` in `train.py`), so it is exported with it.
 

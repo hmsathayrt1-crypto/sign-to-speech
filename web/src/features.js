@@ -23,8 +23,8 @@ function writeXYZ(v, offset, points) {
 }
 
 /**
- * Flattens a HolisticLandmarkerResult. MediaPipe labels hands as if the
- * frame were mirrored, so its "left" hand is the signer's right.
+ * Flattens a HolisticLandmarkerResult. Frames reach MediaPipe mirrored (as in
+ * the KArSL videos), so its "left" hand is the signer's right.
  */
 export function frameVector(result) {
   const v = new Float32Array(FRAME_DIM);

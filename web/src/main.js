@@ -6,6 +6,7 @@ import { CONFIDENT, UNSURE, createRecognizer } from './recognizer.js';
 import { speak, stopSpeaking } from './speech.js';
 import { buildSentence } from './sentence.js';
 import { registerServiceWorker, setupInstall } from './pwa.js';
+import { setupGuide } from './guide.js';
 
 const app = document.querySelector('.app');
 const video = document.getElementById('video');
@@ -29,6 +30,24 @@ let recognizer = null;
 let stream = null;
 let running = false;
 let lastTimestamp = -1;
+
+// MediaPipe sees the camera mirrored, as in the KArSL training videos
+// (recorded mirrored by Kinect). Same orientation as training, so the
+// signer's right hand and movement directions match what the model learned.
+const mirror = document.createElement('canvas');
+const mirrorCtx = mirror.getContext('2d');
+
+function mirroredFrame() {
+  const w = video.videoWidth;
+  const h = video.videoHeight;
+  if (mirror.width !== w || mirror.height !== h) {
+    mirror.width = w;
+    mirror.height = h;
+  }
+  mirrorCtx.setTransform(-1, 0, 0, 1, w, 0);
+  mirrorCtx.drawImage(video, 0, 0, w, h);
+  return mirror;
+}
 
 // ---------- call board ----------
 
@@ -78,7 +97,7 @@ function setLiveStatus(key, now) {
     pendingSince = now;
     return;
   }
-  if (now - pendingSince < STEADY_MS || now < holdUntil || speakingSentence || !choicesEl.hidden) return;
+  if (now - pendingSince < STEADY_MS || now < holdUntil || speakingSentence || practice || !choicesEl.hidden) return;
   if (recognizer && key === 'twoHands') {
     setBoard('أشِر', 'أنزل يديك بعد كل إشارة لأفهمها.');
     return;
@@ -173,8 +192,58 @@ function showChoices(ranked) {
   choicesEl.hidden = false;
 }
 
+// ---------- practice (from the dictionary) ----------
+
+let practice = null; // { id, word } while practising one sign
+
+function practiceButtons() {
+  const again = document.createElement('button');
+  again.type = 'button';
+  again.className = 'choice';
+  again.textContent = 'شاهد الحركة';
+  again.addEventListener('click', () => (location.hash = `guide/${practice.id}`));
+  const end = document.createElement('button');
+  end.type = 'button';
+  end.className = 'choice choice-none';
+  end.textContent = 'إنهاء التمرين';
+  end.addEventListener('click', endPractice);
+  choicesEl.replaceChildren(again, end);
+  choicesEl.hidden = false;
+}
+
+async function startPractice(sign) {
+  practice = sign;
+  // Starting the camera shows its own loading lines; prompt once it runs.
+  if (!running) await start();
+  if (!running || practice !== sign) return;
+  setBoard(sign.word, `تمرين: أشِر «${sign.word}» ثم أنزل يديك.`);
+  practiceButtons();
+}
+
+function endPractice() {
+  practice = null;
+  hideChoices();
+  setBoard('جاهز', running ? 'أشِر، ثم أنزل يديك.' : 'اضغط «ابدأ» لتشغيل الكاميرا.');
+}
+
+function onPracticeResult(ranked) {
+  const [top] = ranked;
+  const target = practice.word;
+  if (top.id === practice.id && top.prob >= UNSURE) {
+    setBoard('أحسنت', `فهمتُ «${target}». أعدها أو ارجع للقاموس.`);
+    say(target);
+  } else if (ranked.some((r) => r.id === practice.id)) {
+    setBoard('قريب', `ظننتها «${top.word}». أعد «${target}» بوضوح وبسرعتك العادية.`);
+  } else {
+    setBoard('حاول مرة أخرى', `فهمتها «${top.word}». شاهد الحركة ثم أعد «${target}».`);
+  }
+  practiceButtons();
+}
+
 function onRecognized(ranked) {
-  if (speakingSentence) return;
+  // Signs made while the dictionary covers the screen are not meant to speak.
+  if (speakingSentence || document.body.classList.contains('guide-open')) return;
+  if (practice) return onPracticeResult(ranked);
   const [top] = ranked;
   if (top.prob >= CONFIDENT) {
     accept(top);
@@ -229,7 +298,7 @@ function onFrame() {
   // detectForVideo needs strictly increasing timestamps.
   if (video.readyState >= 2 && now > lastTimestamp) {
     lastTimestamp = now;
-    const result = tracker.detectForVideo(video, now);
+    const result = tracker.detectForVideo(mirroredFrame(), now);
     drawResult(overlay, video, result);
 
     const v = frameVector(result);
@@ -328,6 +397,7 @@ function stopStream() {
 
 function stop() {
   running = false;
+  practice = null;
   stopStream();
   stopSpeaking();
   recognizer?.reset();
@@ -353,6 +423,7 @@ document.addEventListener('visibilitychange', () => {
 app.dataset.state = 'idle';
 renderTray();
 registerServiceWorker();
+setupGuide({ speak: (text, units) => say(text, units), practise: startPractice });
 setupInstall(document.getElementById('install'), (line, sub) => {
   setBoard(line, sub);
   holdBoard(6000);

@@ -76,7 +76,7 @@ body {
   gap: 14px;
 }
 
-.install {
+.head-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -93,11 +93,11 @@ body {
   cursor: pointer;
 }
 
-.install:hover {
+.head-btn:hover {
   background: rgb(255 176 32 / 0.12);
 }
 
-.install svg {
+.head-btn svg {
   width: 18px;
   height: 18px;
   fill: none;
@@ -107,7 +107,7 @@ body {
   stroke-linejoin: round;
 }
 
-.install[hidden] {
+.head-btn[hidden] {
   display: none;
 }
 
@@ -143,7 +143,11 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
-  /* Mirror, so the signer sees themselves as in a mirror. */
+}
+
+/* Mirror, so the signer sees themselves as in a mirror. The overlay is not
+   flipped: its landmarks already come from the mirrored frame. */
+.stage video {
   transform: scaleX(-1);
 }
 
@@ -556,6 +560,352 @@ body {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
+}
+
+/* ---------- dictionary ---------- */
+
+.idle-guide {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--amber);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1.5px var(--amber-dim);
+  cursor: pointer;
+}
+
+.idle-guide:hover {
+  box-shadow: inset 0 0 0 1.5px var(--amber);
+}
+
+body.guide-open {
+  overflow: hidden;
+}
+
+.guide {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--ground);
+  padding: 0 var(--gutter) max(var(--gutter), env(safe-area-inset-bottom));
+  scrollbar-color: var(--metal) transparent;
+}
+
+.guide-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: max(12px, env(safe-area-inset-top)) var(--gutter) 12px;
+  background: rgb(11 11 12 / 0.94);
+  box-shadow: 0 1px 0 0 var(--metal);
+}
+
+.guide-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--metal-hi);
+  cursor: pointer;
+}
+
+.guide-back svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.guide-title {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--amber);
+}
+
+.guide-count {
+  margin-inline-start: auto;
+  font-size: 0.875rem;
+  color: var(--paper-2);
+}
+
+.guide-list,
+.sign-detail {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding-top: 20px;
+}
+
+.howto {
+  padding: 18px 20px;
+  border-radius: 6px;
+  background: #050505;
+  box-shadow: inset 0 0 0 1px var(--metal);
+}
+
+.howto h3 {
+  margin: 0 0 10px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.howto ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-inline-start: 1.4em;
+  line-height: 1.7;
+  color: var(--paper-2);
+  max-width: 70ch;
+}
+
+.howto li::marker {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.howto strong {
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.howto-note {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--metal);
+  color: var(--amber);
+  line-height: 1.7;
+  max-width: 70ch;
+}
+
+.guide-tools {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 16px;
+}
+
+.guide-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--metal-hi);
+}
+
+.guide-search:focus-within {
+  box-shadow: inset 0 0 0 2px var(--amber);
+}
+
+.guide-search svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: var(--paper-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.guide-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-size: 1.0625rem;
+  caret-color: var(--amber);
+}
+
+.guide-search input::placeholder {
+  color: #8f897f;
+}
+
+.guide-cats {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.cat {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--paper-2);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--metal-hi);
+  cursor: pointer;
+}
+
+.cat[aria-pressed='true'] {
+  background: var(--amber);
+  color: var(--ground);
+  box-shadow: none;
+}
+
+.sign-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sign-tile {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #050505;
+  color: var(--paper);
+  font: inherit;
+  text-align: center;
+  box-shadow: inset 0 0 0 1px var(--metal);
+  cursor: pointer;
+  transition: box-shadow 160ms var(--ease-out);
+}
+
+.sign-tile:hover,
+.sign-tile:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--amber);
+}
+
+.sign-tile canvas {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background-image: radial-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1.2px);
+  background-size: 5px 5px;
+}
+
+.sign-word {
+  padding: 10px 8px 12px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  border-top: 1px solid var(--metal);
+}
+
+.guide-empty {
+  color: var(--paper-2);
+  text-align: center;
+  padding: 32px 0;
+}
+
+.sign-detail {
+  display: grid;
+  gap: 20px;
+}
+
+.detail-stage {
+  position: relative;
+  border-radius: 6px;
+  background: #050505;
+  box-shadow: inset 0 0 0 1px var(--metal);
+  background-image: radial-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1.2px);
+  background-size: 5px 5px;
+}
+
+.detail-stage canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 60dvh;
+}
+
+.detail-side {
+  position: absolute;
+  bottom: 10px;
+  font-size: 0.8125rem;
+  color: var(--paper-2);
+}
+
+.detail-side-right {
+  right: 12px;
+  color: var(--amber);
+}
+
+.detail-side-left {
+  left: 12px;
+}
+
+.detail-word {
+  margin: 0;
+  font-size: clamp(2.5rem, 10vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--amber);
+  text-shadow: 0 0 18px var(--amber-glow);
+}
+
+.detail-cat {
+  margin: 4px 0 0;
+  color: var(--paper-2);
+}
+
+.detail-example {
+  margin: 14px 0 0;
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.detail-try {
+  flex: 1 1 100%;
+}
+
+.detail-actions .tray-btn[aria-pressed='true'] {
+  color: var(--ground);
+  background: var(--amber);
+  box-shadow: none;
+}
+
+.detail-hint {
+  margin: 14px 0 0;
+  font-size: 0.9375rem;
+  color: var(--paper-2);
+}
+
+@media (min-width: 900px) {
+  .sign-detail {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+  }
 }
 
 /* Wide screens: board sits beside the stage, readable by the person across. */
