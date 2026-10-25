@@ -39,10 +39,31 @@
       </main>
 
       <section class="board" aria-label="لوحة الإشارة">
-        <output class="board-line" id="board-line" aria-live="polite">
-          <span class="flap">جاهز</span>
-        </output>
+        <div class="board-head">
+          <output class="board-line" id="board-line" aria-live="polite">
+            <span class="flap">جاهز</span>
+          </output>
+          <svg class="speaking" viewBox="0 0 24 24" aria-hidden="true">
+            <path class="cone" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+            <path class="wave w1" d="M15 9a4 4 0 0 1 0 6" />
+            <path class="wave w2" d="M17.5 6.5a7.5 7.5 0 0 1 0 11" />
+          </svg>
+        </div>
         <p class="board-sub" id="board-sub">اضغط «ابدأ» لتشغيل الكاميرا.</p>
+        <div class="choices" id="choices" hidden></div>
+      </section>
+
+      <section class="tray" aria-label="الجملة">
+        <ol class="tray-words" id="tray-words" data-empty="الكلمات التي تقولها تظهر هنا."></ol>
+        <div class="tray-actions">
+          <button class="tray-btn tray-speak" id="speak" type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></svg>
+            انطق الجملة
+          </button>
+          <button class="tray-btn" id="undo" type="button" disabled aria-label="احذف آخر كلمة">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z" /><path d="M12.5 9.5l5 5m0-5l-5 5" /></svg>
+          </button>
+        </div>
       </section>
 
       <footer class="controls">

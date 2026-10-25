@@ -1,6 +1,6 @@
 // Copies the MediaPipe wasm runtime and downloads the Holistic model into
 // public/mediapipe/, so the app serves them itself and no request leaves
-// for a third-party CDN at runtime.
+// for a third-party CDN at runtime. (ONNX Runtime's wasm is bundled by Vite.)
 import { cp, mkdir, stat, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 

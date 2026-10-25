@@ -1,0 +1,15 @@
+{
+  // Cloudflare Pages project: static app in dist/ plus Pages Functions in
+  // functions/ (Workers runtime) for the sentence and speech endpoints.
+  "name": "sign-to-speech",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-10-01",
+  "ai": { "binding": "AI" },
+  "vars": {
+    // Workers AI model that turns recognized sign words into a sentence.
+    "LLM_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    // Workers AI text-to-speech model with Arabic support. Empty means the
+    // browser's own Arabic voice is used instead.
+    "TTS_MODEL": ""
+  }
+}

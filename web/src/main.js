@@ -1,6 +1,9 @@
 import './style.css';
 import { createTracker } from './tracker.js';
 import { clearCanvas, drawResult } from './draw.js';
+import { frameVector, hasLeftHand, hasRightHand } from './features.js';
+import { CONFIDENT, UNSURE, createRecognizer } from './recognizer.js';
+import { speak, stopSpeaking, toSentence } from './speech.js';
 
 const app = document.querySelector('.app');
 const video = document.getElementById('video');
@@ -9,6 +12,10 @@ const toggle = document.getElementById('toggle');
 const toggleLabel = document.getElementById('toggle-label');
 const boardLine = document.getElementById('board-line');
 const boardSub = document.getElementById('board-sub');
+const choicesEl = document.getElementById('choices');
+const trayWords = document.getElementById('tray-words');
+const speakBtn = document.getElementById('speak');
+const undoBtn = document.getElementById('undo');
 const fpsEl = document.getElementById('fps');
 const meterRight = document.getElementById('meter-right');
 const meterLeft = document.getElementById('meter-left');
@@ -16,6 +23,7 @@ const meterLeft = document.getElementById('meter-left');
 const digits = new Intl.NumberFormat('ar', { maximumFractionDigits: 0 });
 
 let tracker = null;
+let recognizer = null;
 let stream = null;
 let running = false;
 let lastTimestamp = -1;
@@ -23,6 +31,9 @@ let lastTimestamp = -1;
 // ---------- call board ----------
 
 let shownLine = boardLine.textContent.trim();
+// A recognized word or sentence stays on the board for a while before live
+// tracking status may replace it.
+let holdUntil = 0;
 
 /** Shows a line on the board; a change flips in like a flap. */
 function setBoard(line, sub = '', tone = 'normal') {
@@ -34,7 +45,12 @@ function setBoard(line, sub = '', tone = 'normal') {
   flap.className = 'flap';
   flap.dataset.in = '';
   flap.textContent = line;
+  boardLine.toggleAttribute('data-long', line.length > 16);
   boardLine.replaceChildren(flap);
+}
+
+function holdBoard(ms) {
+  holdUntil = performance.now() + ms;
 }
 
 // Live status only changes the board after it holds steady, so a hand
@@ -43,23 +59,127 @@ const STEADY_MS = 350;
 let pendingKey = '';
 let pendingSince = 0;
 
+const LIVE_STATUS = {
+  nobody: ['لا أرى أحداً', 'اجلس أمام الكاميرا بحيث يظهر صدرك ويداك.'],
+  noHands: ['ارفع يديك', 'يداك خارج الصورة.'],
+  oneHand: ['يد واحدة', 'أرى يداً واحدة.'],
+  twoHands: ['أرى يديك', 'كل شيء جاهز للإشارة.'],
+  capturing: ['…', 'أتابع الإشارة.'],
+};
+
 function setLiveStatus(key, now) {
   if (key !== pendingKey) {
     pendingKey = key;
     pendingSince = now;
     return;
   }
-  if (now - pendingSince < STEADY_MS) return;
+  if (now - pendingSince < STEADY_MS || now < holdUntil || !choicesEl.hidden) return;
+  if (recognizer && key === 'twoHands') {
+    setBoard('أشِر', 'أنزل يديك بعد كل إشارة لأفهمها.');
+    return;
+  }
   const [line, sub] = LIVE_STATUS[key];
   setBoard(line, sub);
 }
 
-const LIVE_STATUS = {
-  nobody: ['لا أرى أحداً', 'اجلس أمام الكاميرا بحيث يظهر صدرك ويداك.'],
-  noHands: ['ارفع يديك', 'يداك خارج الصورة.'],
-  oneHand: ['يد واحدة', 'أرى يداً واحدة.'],
-  twoHands: ['أرى يديك', 'كل شيء جاهز للإشارة.'],
-};
+// ---------- sentence tray ----------
+
+const words = [];
+
+function renderTray() {
+  trayWords.replaceChildren(
+    ...words.map((w) => {
+      const li = document.createElement('li');
+      li.textContent = w;
+      return li;
+    }),
+  );
+  speakBtn.disabled = words.length === 0;
+  undoBtn.disabled = words.length === 0;
+}
+
+async function say(text) {
+  app.toggleAttribute('data-speaking', true);
+  try {
+    await speak(text);
+  } catch (err) {
+    if (err.message === 'no_arabic_voice' || err.message === 'no_speech') {
+      boardSub.textContent = 'لا يوجد صوت عربي على هذا الجهاز. اعرض الشاشة للطرف الآخر.';
+    } else {
+      console.warn(err);
+    }
+  } finally {
+    app.toggleAttribute('data-speaking', false);
+  }
+}
+
+function accept(word) {
+  hideChoices();
+  words.push(word);
+  renderTray();
+  setBoard(word, 'أُضيفت إلى الجملة.');
+  holdBoard(2500);
+  say(word);
+}
+
+speakBtn.addEventListener('click', async () => {
+  if (!words.length) return;
+  speakBtn.disabled = true;
+  setBoard('…', 'أكوّن الجملة.');
+  const sentence = await toSentence(words);
+  setBoard(sentence, '');
+  holdBoard(6000);
+  await say(sentence);
+  words.length = 0;
+  renderTray();
+});
+
+undoBtn.addEventListener('click', () => {
+  words.pop();
+  renderTray();
+});
+
+// ---------- uncertain results ----------
+
+function hideChoices() {
+  choicesEl.hidden = true;
+  choicesEl.replaceChildren();
+}
+
+function showChoices(ranked) {
+  const buttons = ranked.map(({ word }) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'choice';
+    b.textContent = word;
+    b.addEventListener('click', () => accept(word));
+    return b;
+  });
+  const none = document.createElement('button');
+  none.type = 'button';
+  none.className = 'choice choice-none';
+  none.textContent = 'ولا واحدة';
+  none.addEventListener('click', () => {
+    hideChoices();
+    setBoard('أعد الإشارة', 'أشِر ببطء ثم أنزل يديك.');
+    holdBoard(2000);
+  });
+  choicesEl.replaceChildren(...buttons, none);
+  choicesEl.hidden = false;
+}
+
+function onRecognized(ranked) {
+  const [top] = ranked;
+  if (top.prob >= CONFIDENT) {
+    accept(top.word);
+  } else if (top.prob >= UNSURE) {
+    setBoard(`${top.word}؟`, 'لست متأكداً. اختر الكلمة الصحيحة:');
+    showChoices(ranked);
+  } else {
+    setBoard('لم أفهم', 'أعد الإشارة ببطء، ثم أنزل يديك.');
+    holdBoard(2000);
+  }
+}
 
 // ---------- errors ----------
 
@@ -106,18 +226,22 @@ function onFrame() {
     const result = tracker.detectForVideo(video, now);
     drawResult(overlay, video, result);
 
-    // Holistic labels hands as if the frame were already mirrored, so its
-    // "left" hand is the signer's right (checked against a test photo). The
-    // video is shown mirrored, so the signer's right hand is on screen right.
-    const right = result.leftHandLandmarks.length > 0;
-    const left = result.rightHandLandmarks.length > 0;
+    const v = frameVector(result);
+    const right = hasRightHand(v);
+    const left = hasLeftHand(v);
     setMeter(meterRight, right);
     setMeter(meterLeft, left);
 
+    if (recognizer) {
+      recognizer.push(v, now).then((ranked) => ranked && running && onRecognized(ranked));
+      app.toggleAttribute('data-capturing', recognizer.capturing);
+    }
+
     const hands = Number(right) + Number(left);
-    const key = result.poseLandmarks.length === 0 && hands === 0
+    let key = result.poseLandmarks.length === 0 && hands === 0
       ? 'nobody'
       : ['noHands', 'oneHand', 'twoHands'][hands];
+    if (recognizer?.capturing) key = 'capturing';
     setLiveStatus(key, now);
     updateFps(now);
   }
@@ -133,6 +257,22 @@ function setBusy(busy, label) {
   toggleLabel.textContent = label;
 }
 
+async function loadModels() {
+  if (!tracker) {
+    setBoard('جارٍ التحميل', 'يُحمَّل النموذج مرة واحدة فقط.');
+    tracker = await createTracker((p) => {
+      boardSub.textContent = `يُحمَّل النموذج… ${digits.format(p * 100)}٪`;
+    });
+  }
+  if (!recognizer) {
+    // Tracking still works without the sign model; recognition is skipped.
+    recognizer = await createRecognizer().catch((err) => {
+      console.error('sign model unavailable', err);
+      return null;
+    });
+  }
+}
+
 async function start() {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     setBoard('الاتصال غير آمن', 'افتح الصفحة عبر رابط يبدأ بـ https.', 'error');
@@ -141,12 +281,7 @@ async function start() {
 
   setBusy(true, 'جارٍ التشغيل…');
   try {
-    if (!tracker) {
-      setBoard('جارٍ التحميل', 'يُحمَّل النموذج مرة واحدة فقط.');
-      tracker = await createTracker((p) => {
-        boardSub.textContent = `يُحمَّل النموذج… ${digits.format(p * 100)}٪`;
-      });
-    }
+    await loadModels();
   } catch (err) {
     console.error(err);
     setBoard('تعذّر تحميل النموذج', 'تحقق من الإنترنت، ثم اضغط «ابدأ» مرة أخرى.', 'error');
@@ -172,7 +307,7 @@ async function start() {
 
   running = true;
   app.dataset.state = 'running';
-  setBoard('أبحث عنك', 'اجلس أمام الكاميرا.');
+  setBoard('أبحث عنك', recognizer ? 'اجلس أمام الكاميرا.' : 'التعرّف على الإشارات غير متاح الآن؛ التتبع فقط.');
   setBusy(false, 'إيقاف');
   fpsWindowStart = performance.now();
   frames = 0;
@@ -188,9 +323,13 @@ function stopStream() {
 function stop() {
   running = false;
   stopStream();
+  stopSpeaking();
+  recognizer?.reset();
+  hideChoices();
   clearCanvas(overlay);
   setMeter(meterRight, false);
   setMeter(meterLeft, false);
+  app.toggleAttribute('data-capturing', false);
   pendingKey = '';
   fpsEl.hidden = true;
   app.dataset.state = 'idle';
@@ -206,3 +345,4 @@ document.addEventListener('visibilitychange', () => {
 });
 
 app.dataset.state = 'idle';
+renderTray();

@@ -6,6 +6,14 @@
 ## المشروع
 - يحوّل لغة الإشارة إلى كلام عربي مسموع.
 - الخطة والمراحل في `docs/PLAN.md`، وأي تغيير بالقرارات يُوثّق هناك.
+- `web/`: التطبيق (Vite) + `web/functions/` (Pages Functions مع Workers AI).
+- `training/`: استخراج النقاط والتدريب (Python). لا تعدّل `web/public/model/sign.onnx` يدوياً؛ يُصدَّر من `train.py`.
+- `training/features.py` و`web/src/features.js` متطابقان دائماً؛ أي تغيير بواحد يتغيّر بالثاني.
+
+## المهارات
+- `train-model`: الاستخراج، التدريب، التقييم، التصدير.
+- `deploy`: البناء، الفحص بالمتصفح، النشر على Cloudflare، الفحص بعد النشر.
+- `impeccable`: أي عمل على الواجهة.
 
 ## النشر
 - Cloudflare Workers للخادم وCloudflare Pages للواجهة.
