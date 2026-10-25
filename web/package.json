@@ -1,0 +1,19 @@
+{
+  "name": "sign-to-speech-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "assets": "node scripts/fetch-assets.mjs",
+    "dev": "npm run assets && vite",
+    "build": "npm run assets && vite build",
+    "preview": "vite preview",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name sign-to-speech"
+  },
+  "dependencies": {
+    "@fontsource-variable/alexandria": "5.3.0",
+    "@mediapipe/tasks-vision": "1.0.1"
+  },
+  "devDependencies": {
+    "vite": "7.3.6"
+  }
+}

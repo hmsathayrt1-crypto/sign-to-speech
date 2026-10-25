@@ -1,0 +1,376 @@
+@import '@fontsource-variable/alexandria';
+
+:root {
+  --ground: #0b0b0c;
+  --panel: #121214;
+  --metal: #3a3a3e;
+  --metal-hi: #5c5c62;
+  --amber: #ffb020;
+  --amber-dim: #5a3f0e;
+  --amber-glow: rgb(255 176 32 / 0.35);
+  --paper: #f4efe6;
+  --paper-2: #b9b2a6;
+  --signal: #ff4d3d;
+  --font: 'Alexandria Variable', 'Noto Sans Arabic', sans-serif;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --gutter: clamp(12px, 3vw, 24px);
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--ground);
+  color: var(--paper);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--amber);
+  color: var(--ground);
+}
+
+:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.app {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: var(--gutter);
+  padding: max(var(--gutter), env(safe-area-inset-top)) var(--gutter)
+    max(var(--gutter), env(safe-area-inset-bottom));
+  max-width: 960px;
+  margin-inline: auto;
+}
+
+/* ---------- header ---------- */
+
+.bar-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.name {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--amber);
+}
+
+.fps {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--paper-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- camera stage + hand meters ---------- */
+
+.stage-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  min-height: 0;
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow:
+    inset 0 0 0 1px var(--metal),
+    0 1px 0 0 var(--metal-hi);
+}
+
+.stage video,
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Mirror, so the signer sees themselves as in a mirror. */
+  transform: scaleX(-1);
+}
+
+.stage video {
+  object-fit: cover;
+  filter: saturate(0.75) brightness(0.85);
+}
+
+.stage-idle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+  color: var(--paper-2);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.stage-idle p {
+  margin: 0;
+  max-width: 24ch;
+}
+
+.idle-mark {
+  width: 72px;
+  fill: none;
+  stroke: var(--metal-hi);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app[data-state='running'] .stage-idle {
+  display: none;
+}
+
+.hand-meter {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 8px;
+  width: 28px;
+}
+
+.segments {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+  width: 12px;
+  height: 100%;
+  max-height: 240px;
+  align-self: center;
+}
+
+.segments i {
+  flex: 1;
+  border-radius: 2px;
+  background: var(--amber-dim);
+  opacity: 0.45;
+  transition:
+    background-color 160ms var(--ease-out),
+    opacity 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+/* Segments light bottom-up in sequence when a hand appears. */
+.hand-meter[data-on] .segments i {
+  background: var(--amber);
+  opacity: 1;
+  box-shadow: 0 0 10px var(--amber-glow);
+}
+.hand-meter[data-on] .segments i:nth-child(2) { transition-delay: 30ms; }
+.hand-meter[data-on] .segments i:nth-child(3) { transition-delay: 60ms; }
+.hand-meter[data-on] .segments i:nth-child(4) { transition-delay: 90ms; }
+.hand-meter[data-on] .segments i:nth-child(5) { transition-delay: 120ms; }
+
+.hand-label {
+  font-size: 0.75rem;
+  color: var(--paper-2);
+}
+
+.hand-meter[data-on] .hand-label {
+  color: var(--amber);
+}
+
+/* ---------- call board ---------- */
+
+.board {
+  background: #050505;
+  border-radius: 6px;
+  padding: 18px 20px 16px;
+  box-shadow:
+    inset 0 0 0 1px var(--metal),
+    inset 0 2px 12px rgb(0 0 0 / 0.8),
+    0 1px 0 0 var(--metal-hi);
+  /* Fine LED pitch over the whole panel. */
+  background-image: radial-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1.2px);
+  background-size: 5px 5px;
+}
+
+.board-line {
+  display: block;
+  min-height: 1.3em;
+  font-size: clamp(2.25rem, 9vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--amber);
+  text-shadow: 0 0 18px var(--amber-glow);
+  perspective: 600px;
+  overflow: hidden;
+  text-wrap: balance;
+}
+
+.app[data-tone='error'] .board-line {
+  color: var(--signal);
+  text-shadow: 0 0 18px rgb(255 77 61 / 0.35);
+}
+
+.flap {
+  display: inline-block;
+  transform-origin: 50% 0;
+}
+
+.flap[data-in] {
+  animation: flap-in 260ms var(--ease-out);
+}
+
+@keyframes flap-in {
+  from {
+    transform: rotateX(-80deg);
+    opacity: 0.2;
+    filter: brightness(1.8);
+  }
+  to {
+    transform: none;
+    opacity: 1;
+    filter: none;
+  }
+}
+
+.board-sub {
+  margin: 6px 0 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--paper-2);
+  min-height: 1.6em;
+}
+
+/* ---------- controls ---------- */
+
+.controls {
+  display: grid;
+  gap: 10px;
+}
+
+.go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 64px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--amber);
+  color: var(--ground);
+  font: inherit;
+  font-size: 1.375rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 0 0 #a8700a, 0 6px 16px rgb(0 0 0 / 0.45);
+  transition:
+    transform 120ms var(--ease-out),
+    box-shadow 120ms var(--ease-out),
+    background-color 160ms var(--ease-out);
+}
+
+.go:hover {
+  background: #ffc04d;
+}
+
+.go:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 0 #a8700a, 0 3px 8px rgb(0 0 0 / 0.45);
+}
+
+.go:disabled {
+  background: var(--metal);
+  color: var(--paper-2);
+  box-shadow: none;
+  cursor: progress;
+}
+
+.go-icon {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+}
+
+.go-icon-stop,
+.app[data-state='running'] .go-icon-start {
+  display: none;
+}
+
+.app[data-state='running'] .go-icon-stop {
+  display: block;
+}
+
+.app[data-state='running'] .go {
+  background: transparent;
+  color: var(--amber);
+  box-shadow: inset 0 0 0 2px var(--amber);
+}
+
+.privacy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--paper-2);
+}
+
+.privacy svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+/* Wide screens: board sits beside the stage, readable by the person across. */
+@media (min-width: 900px) and (min-aspect-ratio: 4/3) {
+  .app {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-width: 1280px;
+  }
+  .bar-top {
+    grid-column: 1 / -1;
+  }
+  .stage-row {
+    grid-row: 2 / 4;
+  }
+  .board {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 32px;
+  }
+  .board-line {
+    font-size: clamp(3rem, 5.5vw, 6rem);
+  }
+  .controls {
+    align-self: end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flap[data-in] {
+    animation: none;
+  }
+  .segments i,
+  .go {
+    transition: none;
+  }
+}

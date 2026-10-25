@@ -17,6 +17,18 @@
 
 الخطة الكاملة في [`docs/PLAN.md`](docs/PLAN.md).
 
+## التشغيل
+
+```bash
+cd web
+npm install
+npm run dev      # ينزّل النموذج أول مرة، ثم يفتح على http://localhost:5173
+npm run build    # الناتج في web/dist
+npm run deploy   # ينشر على Cloudflare Pages (يحتاج CLOUDFLARE_API_TOKEN و CLOUDFLARE_ACCOUNT_ID)
+```
+
+الكاميرا تحتاج `localhost` أو `https`.
+
 ## الحالة
 
-مرحلة التخطيط.
+المرحلة 0 منتهية: صفحة الكاميرا مع نقاط MediaPipe. التفاصيل في [`docs/PLAN.md`](docs/PLAN.md).
