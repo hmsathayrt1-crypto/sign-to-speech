@@ -42,11 +42,37 @@ def load(signer):
         d = np.load(path)
         frames, offsets = d['frames'], np.concatenate([[0], np.cumsum(d['lengths'])])
         for i, sign in enumerate(d['sign_id']):
-            seq = frames[offsets[i]:offsets[i + 1]].astype(np.float32)
+            seq = trim(frames[offsets[i]:offsets[i + 1]].astype(np.float32))
             if len(seq) >= 4:
                 seqs.append(seq)
                 labels.append(int(sign) - FIRST_SIGN)
     return seqs, labels
+
+
+# A hand is "signing" when its wrist is above this many shoulder widths
+# below the shoulder line. Same rule as isSigning() in web/src/recognizer.js.
+REST_FACTOR = 1.3
+
+
+def signing_mask(seq):
+    pose = seq[:, POSE_SLICE].reshape(len(seq), 33, 4)
+    sl, sr = pose[:, 11, :2], pose[:, 12, :2]
+    has_pose = (np.abs(sl).sum(-1) + np.abs(sr).sum(-1)) > 0
+    rest = (sl[:, 1] + sr[:, 1]) / 2 + np.linalg.norm(sl - sr, axis=-1) * REST_FACTOR
+    mask = np.zeros(len(seq), bool)
+    for sl_hand in (RHAND_SLICE, LHAND_SLICE):
+        wx, wy = seq[:, sl_hand.start], seq[:, sl_hand.start + 1]
+        present = (wx != 0) | (wy != 0)
+        mask |= present & (~has_pose | (wy < rest))
+    return mask
+
+
+def trim(seq):
+    """Keeps first-to-last signing frame, as the browser's segmenter does."""
+    active = np.flatnonzero(signing_mask(seq))
+    if len(active) < 4:
+        return seq
+    return seq[active[0]:active[-1] + 1]
 
 
 def resample(seq, length=SEQ_LEN):
@@ -151,12 +177,14 @@ class Normalize(nn.Module):
         face = x[..., FACE_SLICE].reshape(b, t, -1, 3)
 
         sl, sr = pose[:, :, SHOULDER_L, :2], pose[:, :, SHOULDER_R, :2]
-        centre = ((sl + sr) / 2).unsqueeze(2)
-        width = torch.linalg.norm(sl - sr, dim=-1).clamp(min=0.05)
-        # Use the clip's mean shoulder frame so the signer's own movement
-        # (leaning in) is kept but camera framing is removed.
-        centre = centre.mean(1, keepdim=True)
-        width = width.mean(1, keepdim=True).unsqueeze(-1)
+        # Use the clip's mean shoulder frame (over frames with a pose) so the
+        # signer's own movement is kept but camera framing is removed.
+        has_pose = (sl.abs().sum(-1) > 0).float().unsqueeze(-1)  # [B, T, 1]
+        n = has_pose.sum(1).clamp(min=1)  # [B, 1]
+        centre = (((sl + sr) / 2) * has_pose).sum(1) / n  # [B, 2]
+        width = (torch.linalg.norm(sl - sr, dim=-1, keepdim=True) * has_pose).sum(1) / n
+        centre = centre[:, None, None, :]  # [B, 1, 1, 2]
+        width = width.clamp(min=0.05)[:, :, None]  # [B, 1, 1]
 
         def body(p):
             present = (p.abs().sum(-1, keepdim=True) > 0).float()

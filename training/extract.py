@@ -1,12 +1,18 @@
 """Extracts landmark sequences from KArSL videos.
 
-Downloads each signer's KArSL-100 raw-video archive, runs MediaPipe Holistic
-(the same pinned model the browser uses) on every second frame, and saves one
-compact .npz per signer and split. Raw videos are deleted after use, so peak
-disk use stays around one archive.
+Downloads each signer's KArSL-100 archive, runs MediaPipe Holistic (the same
+pinned model the browser uses) on every second frame, and saves one compact
+.npz per signer and split. Archives are deleted after use, so peak disk use
+stays around one archive.
+
+Raw 1080p videos are preferred. When Drive refuses one (daily quota), the
+dataset's RGB-frames version of the same clips is used instead: 256x256
+square crops around the signer, letterboxed into a 16:9 frame so landmark
+coordinates have the same geometry as a phone camera's.
 
     python extract.py              # all signers and splits
     python extract.py 01 train     # one archive
+    MAX_PER_SIGN=24 python extract.py   # cap repetitions per sign
 """
 
 import os
@@ -32,12 +38,23 @@ MODEL = ROOT.parent / 'web/public/mediapipe/holistic_landmarker.task'
 # https://hamzah-luqman.github.io/KArSL/
 ARCHIVES = {
     ('01', 'test'): '1gFWluVR7dDBrfrAr8TwLuHzyrgR5dMPG',
+    ('02', 'test'): '114aZjqlTH-YUulw_IX68encKC2PVHcYp',
+    ('03', 'test'): '1pTcRll-lraIoj0nfdMB_OX45cPm54N-K',
     ('01', 'train'): '1vGVCk1OTR5ZAQ_TYMjc3KLPyKddK8tGC',
     ('02', 'train'): '1CQnH4mWgS6JWTgWD3d_jgSHvUwdN8_oi',
-    ('02', 'test'): '114aZjqlTH-YUulw_IX68encKC2PVHcYp',
     ('03', 'train'): '1DG0rZXwoROBd5Pl-3dqkd7BvsCiLBHlZ',
-    ('03', 'test'): '1pTcRll-lraIoj0nfdMB_OX45cPm54N-K',
 }
+
+# Same clips as RGB frames (separate Drive files, separate quota).
+FRAME_ARCHIVES = {
+    ('01', 'test'): '1-ZAaNXNalBTs1SHLMza-tEYWU5YmLm3P',
+    ('02', 'test'): '1LlwTOQlbd6nA7csLGZ82YnPFf2AqzbWF',
+    ('03', 'test'): '1N_3RrGlp3czhRPIvn1Mumn-a85DKdpCh',
+    ('01', 'train'): '1UquUYU7kPQXBcNUnwSF000z-5pEvFP1j',
+    ('02', 'train'): '1UnrCZxdOim2M5Dcbe-5TAU04iCuobWFr',
+    ('03', 'train'): '1PmgG3vu1a2rfxE_NAwuMwFoXflQxQYnL',
+}
+MAX_PER_SIGN = int(os.environ.get('MAX_PER_SIGN', '0'))
 
 # KArSL records at 30 fps; we keep 15 fps, close to what phones manage live.
 FRAME_STEP = 2
@@ -58,7 +75,17 @@ def download(file_id, dest):
         url += f'&confirm=t&uuid={match.group(1)}'
     tmp = dest.with_suffix('.part')
     subprocess.run(['curl', '-sSL', '--retry', '5', '-C', '-', '-o', str(tmp), url], check=True)
+    # Drive answers an HTML page instead of the file when its daily
+    # download quota for that file is used up.
+    with open(tmp, 'rb') as f:
+        if f.read(6) != b"7z\xbc\xaf'\x1c":
+            tmp.unlink()
+            raise QuotaError(file_id)
     tmp.rename(dest)
+
+
+class QuotaError(Exception):
+    pass
 
 
 def extract_video(path):
@@ -71,21 +98,46 @@ def extract_video(path):
     )
     frames = []
     with vision.HolisticLandmarker.create_from_options(options) as landmarker:
-        cap = cv2.VideoCapture(str(path))
-        i = 0
-        while True:
-            ok, frame = cap.read()
-            if not ok:
-                break
-            if i % FRAME_STEP == 0:
-                rgb = cv2.cvtColor(cv2.resize(frame, SIZE), cv2.COLOR_BGR2RGB)
-                image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
-                result = landmarker.detect_for_video(image, int(i * 1000 / 30))
-                frames.append(frame_vector(result))
-            i += 1
-        cap.release()
+        for i, frame in enumerate(read_frames(path)):
+            if i % FRAME_STEP:
+                continue
+            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+            result = landmarker.detect_for_video(image, int(i * 1000 / 30))
+            frames.append(frame_vector(result))
     seq = np.stack(frames) if frames else np.zeros((0, FRAME_DIM), np.float32)
     return path.parent.name, path.name, seq.astype(np.float16)
+
+
+def read_frames(path):
+    """Yields 1280x720 BGR frames from a video file or a folder of JPEGs."""
+    if path.is_dir():
+        w, h = SIZE
+        for jpg in sorted(path.glob('*.jpg')):
+            square = cv2.resize(cv2.imread(str(jpg)), (h, h))
+            canvas = np.zeros((h, w, 3), np.uint8)
+            x = (w - h) // 2
+            canvas[:, x:x + h] = square
+            yield canvas
+        return
+    cap = cv2.VideoCapture(str(path))
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            break
+        yield cv2.resize(frame, SIZE)
+    cap.release()
+
+
+def clips(work):
+    """Video files, or frame folders, capped at MAX_PER_SIGN per sign."""
+    items = sorted(work.rglob('*.mp4')) or sorted({p.parent for p in work.rglob('*.jpg')})
+    if MAX_PER_SIGN:
+        per_sign = {}
+        for p in items:
+            per_sign.setdefault(p.parent.name, []).append(p)
+        items = [p for ps in per_sign.values() for p in ps[:MAX_PER_SIGN]]
+    return items
 
 
 def run(signer, split):
@@ -98,11 +150,15 @@ def run(signer, split):
     WORK.mkdir(parents=True, exist_ok=True)
     if not work.exists():
         if not archive.exists():
-            download(ARCHIVES[(signer, split)], archive)
+            try:
+                download(ARCHIVES[(signer, split)], archive)
+            except QuotaError:
+                print(f'{signer}/{split}: raw videos refused, using RGB frames', flush=True)
+                download(FRAME_ARCHIVES[(signer, split)], archive)
         subprocess.run(['7z', 'x', '-y', f'-o{work}', str(archive)], check=True, stdout=subprocess.DEVNULL)
         archive.unlink()
 
-    videos = sorted(work.rglob('*.mp4'))
+    videos = clips(work)
     t = time.time()
     with Pool(os.cpu_count()) as pool:
         results = []
@@ -126,5 +182,17 @@ def run(signer, split):
 
 if __name__ == '__main__':
     keys = [tuple(sys.argv[1:3])] if len(sys.argv) >= 3 else list(ARCHIVES)
-    for signer, split in keys:
-        run(signer, split)
+    # Archives Drive refuses (quota) are retried once after the others.
+    for attempt in range(2):
+        refused = []
+        for signer, split in keys:
+            try:
+                run(signer, split)
+            except QuotaError:
+                print(f'quota: {signer}/{split} refused by Drive, retrying later', flush=True)
+                refused.append((signer, split))
+        if not refused:
+            break
+        keys = refused
+    if refused:
+        sys.exit(f'still refused: {refused}; run again later (Drive quotas reset within 24h)')

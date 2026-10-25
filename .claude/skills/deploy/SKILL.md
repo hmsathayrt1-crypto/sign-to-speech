@@ -1,18 +1,20 @@
 ---
 name: deploy
-description: Build, check, and deploy the sign-to-speech web app (Cloudflare Pages with Pages Functions and Workers AI). Use when publishing a change, testing the app in a browser, or checking the live site.
+description: Build, check, and deploy the sign-to-speech web app to Cloudflare Pages. Use when publishing a change, testing the app in a browser, or checking the live site.
 ---
 
 # Build, check, deploy
 
-The app is one Cloudflare Pages project, `sign-to-speech`:
-- `web/dist/`: the static app (Vite build).
-- `web/functions/api/`: Pages Functions (Workers runtime) with the `AI`
-  binding: `sentence.js` (sign words → sentence) and `speak.js` (Arabic
-  speech, only when `TTS_MODEL` is set in `web/wrangler.jsonc`).
+The app is one static Cloudflare Pages project, `sign-to-speech` (`web/dist/`).
+Everything runs in the browser: MediaPipe tracking, the ONNX sign model,
+sentence building (`web/src/sentence.js`), and speech (device Arabic voice,
+else the Piper clips in `web/public/voice/`). There is no server code and no
+AI service: do not add Workers AI or other hosted model calls.
 
 Credentials come from `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the
-environment. Never write them into the repository.
+environment; never write them into the repository. The token is an account
+token: verify it at `/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify`, not
+`/user/tokens/verify`. It needs Pages edit permission.
 
 ## 1. Build
 
@@ -24,47 +26,36 @@ npm run build        # also fetches the MediaPipe model and wasm into public/
 
 ## 2. Check before deploying
 
-- Endpoints locally: `npx wrangler pages dev dist --port 8788`. The `AI`
-  binding is remote and needs the token; without it, test with a copy of
-  the config that drops `ai` (sentence falls back to joining the words).
-  - `POST /api/sentence {"words":["مريض","صداع"]}` → a sentence.
-  - `POST /api/sentence {"words":["hello"]}` → 400 `unknown_word`.
-- Browser: Playwright's Chromium with a fake camera fed from a video:
+- Browser, with Playwright's Chromium and a fake camera fed from a video:
   `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream
-  --use-file-for-fake-video-capture=<file.y4m>` (make the `.y4m` with
-  ffmpeg at 1280x720). Check the board text, the hand meters, the console
-  for errors, and no horizontal scroll at 390px width. Headless rendering
-  runs MediaPipe at ~1 frame per second, so judge function, not speed.
+  --use-file-for-fake-video-capture=<file.y4m>` (make the `.y4m` with ffmpeg
+  at 1280x720). Check the board text, the hand meters, the console for
+  errors, and no horizontal scroll at 390px. Headless rendering runs
+  MediaPipe at about 1 frame per second, so judge function, not speed.
+- Recognition parity: under `npx vite`, import `/src/tracker.js`,
+  `/src/features.js` and `/src/recognizer.js` in the page, step a KArSL
+  video frame by frame (15 fps, drawn at 1280x720), and check
+  `recognizer.classify()` names the right sign.
+- Sentences: `node` can import `web/src/sentence.js` directly; check a few
+  sign-id sequences read as correct Arabic.
 - UI changes: follow the `impeccable` skill and run its detector.
 
 ## 3. Deploy
 
 ```bash
 cd web
-npx wrangler pages deploy dist --project-name sign-to-speech --branch main
+npx wrangler pages project create sign-to-speech --production-branch main   # first time only
+npx wrangler pages deploy dist --project-name sign-to-speech --branch main --commit-dirty=true
 ```
 
-The first deploy creates the project (`npx wrangler pages project create
-sign-to-speech --production-branch main` if it asks). Note the deployment
-URL it prints; that is the rollback point.
+Note the deployment URL it prints; the previous deployment is the rollback
+point (Pages dashboard → Deployments → Rollback).
 
 ## 4. After deploying
 
-- Open the production URL: page loads, `/model/sign.onnx` and
-  `/mediapipe/holistic_landmarker.task` return 200.
-- `POST /api/sentence` with two vocabulary words returns `"source":"ai"`.
-- If anything fails, roll back to the previous deployment from the Pages
-  dashboard or redeploy the previous commit, then record it.
+- `https://sign-to-speech.pages.dev/` returns 200, and so do
+  `/model/sign.onnx`, `/model/labels.json`, `/voice/index.json` and
+  `/mediapipe/holistic_landmarker.task`.
+- Open the page in Playwright and press «ابدأ»: no console errors.
+- If anything fails, roll back and record it.
 - Record the deploy (date, URL, what changed) in `docs/PLAN.md`.
-
-## Choosing Workers AI models
-
-List what the account offers before changing `LLM_MODEL` or `TTS_MODEL`:
-
-```bash
-curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-  "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/models/search?task=Text-to-Speech"
-```
-
-Only set `TTS_MODEL` to a model that actually speaks Arabic; otherwise leave
-it empty and the browser's Arabic voice is used.

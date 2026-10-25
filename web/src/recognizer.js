@@ -4,6 +4,8 @@
 // line; when the hands come down (or leave the frame) the stretch is
 // resampled to SEQ_LEN frames and classified by the ONNX model.
 import * as ort from 'onnxruntime-web/wasm';
+import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
+import ortMjs from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
 import { FRAME_DIM, shoulders, wristHeights } from './features.js';
 
 const SEQ_LEN = 32; // must match training/train.py
@@ -15,6 +17,8 @@ const MAX_FRAMES = 75; // ~5 s; a longer stretch is cut and classified
 export const CONFIDENT = 0.6;
 export const UNSURE = 0.25;
 
+// Explicit asset URLs: works both under Vite's dev server and in the build.
+ort.env.wasm.wasmPaths = { wasm: ortWasm, mjs: ortMjs };
 ort.env.wasm.numThreads = 1;
 
 /**
@@ -61,12 +65,13 @@ export async function createRecognizer() {
     const ranked = Array.from(probs.data, (p, i) => ({ p, i }))
       .sort((a, b) => b.p - a.p)
       .slice(0, 3)
-      .map(({ p, i }) => ({ word: labels[i].word, prob: p }));
+      .map(({ p, i }) => ({ id: labels[i].id, word: labels[i].word, prob: p }));
     return ranked;
   }
 
   return {
     labels,
+    classify,
     /** True while a sign is being captured. */
     get capturing() {
       return frames.length > 0;

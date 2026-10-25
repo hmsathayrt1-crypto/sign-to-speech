@@ -3,7 +3,8 @@ import { createTracker } from './tracker.js';
 import { clearCanvas, drawResult } from './draw.js';
 import { frameVector, hasLeftHand, hasRightHand } from './features.js';
 import { CONFIDENT, UNSURE, createRecognizer } from './recognizer.js';
-import { speak, stopSpeaking, toSentence } from './speech.js';
+import { speak, stopSpeaking } from './speech.js';
+import { buildSentence } from './sentence.js';
 
 const app = document.querySelector('.app');
 const video = document.getElementById('video');
@@ -84,13 +85,13 @@ function setLiveStatus(key, now) {
 
 // ---------- sentence tray ----------
 
-const words = [];
+const words = []; // { id, word } in signing order
 
 function renderTray() {
   trayWords.replaceChildren(
     ...words.map((w) => {
       const li = document.createElement('li');
-      li.textContent = w;
+      li.textContent = w.word;
       return li;
     }),
   );
@@ -98,38 +99,35 @@ function renderTray() {
   undoBtn.disabled = words.length === 0;
 }
 
-async function say(text) {
+async function say(text, units) {
   app.toggleAttribute('data-speaking', true);
   try {
-    await speak(text);
+    await speak(text, units);
   } catch (err) {
-    if (err.message === 'no_arabic_voice' || err.message === 'no_speech') {
-      boardSub.textContent = 'لا يوجد صوت عربي على هذا الجهاز. اعرض الشاشة للطرف الآخر.';
-    } else {
-      console.warn(err);
-    }
+    console.warn(err);
+    boardSub.textContent = 'تعذّر تشغيل الصوت. اعرض الشاشة للطرف الآخر.';
   } finally {
     app.toggleAttribute('data-speaking', false);
   }
 }
 
-function accept(word) {
+function accept(guess) {
   hideChoices();
-  words.push(word);
+  words.push({ id: guess.id, word: guess.word });
   renderTray();
-  setBoard(word, 'أُضيفت إلى الجملة.');
+  setBoard(guess.word, 'أُضيفت إلى الجملة.');
   holdBoard(2500);
-  say(word);
+  say(guess.word);
 }
 
 speakBtn.addEventListener('click', async () => {
   if (!words.length) return;
   speakBtn.disabled = true;
-  setBoard('…', 'أكوّن الجملة.');
-  const sentence = await toSentence(words);
-  setBoard(sentence, '');
-  holdBoard(6000);
-  await say(sentence);
+  undoBtn.disabled = true;
+  const sentence = buildSentence(words.map((w) => w.id));
+  setBoard(sentence.text, '');
+  holdBoard(8000);
+  await say(sentence.text, sentence.units);
   words.length = 0;
   renderTray();
 });
@@ -147,12 +145,12 @@ function hideChoices() {
 }
 
 function showChoices(ranked) {
-  const buttons = ranked.map(({ word }) => {
+  const buttons = ranked.map((guess) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'choice';
-    b.textContent = word;
-    b.addEventListener('click', () => accept(word));
+    b.textContent = guess.word;
+    b.addEventListener('click', () => accept(guess));
     return b;
   });
   const none = document.createElement('button');
@@ -171,7 +169,7 @@ function showChoices(ranked) {
 function onRecognized(ranked) {
   const [top] = ranked;
   if (top.prob >= CONFIDENT) {
-    accept(top.word);
+    accept(top);
   } else if (top.prob >= UNSURE) {
     setBoard(`${top.word}؟`, 'لست متأكداً. اختر الكلمة الصحيحة:');
     showChoices(ranked);
