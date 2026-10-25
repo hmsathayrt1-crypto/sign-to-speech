@@ -35,6 +35,9 @@ let shownLine = boardLine.textContent.trim();
 // A recognized word or sentence stays on the board for a while before live
 // tracking status may replace it.
 let holdUntil = 0;
+// While a sentence is spoken the board shows it and new signs are ignored,
+// so the listener reads exactly what they hear.
+let speakingSentence = false;
 
 /** Shows a line on the board; a change flips in like a flap. */
 function setBoard(line, sub = '', tone = 'normal') {
@@ -74,7 +77,7 @@ function setLiveStatus(key, now) {
     pendingSince = now;
     return;
   }
-  if (now - pendingSince < STEADY_MS || now < holdUntil || !choicesEl.hidden) return;
+  if (now - pendingSince < STEADY_MS || now < holdUntil || speakingSentence || !choicesEl.hidden) return;
   if (recognizer && key === 'twoHands') {
     setBoard('أشِر', 'أنزل يديك بعد كل إشارة لأفهمها.');
     return;
@@ -125,9 +128,12 @@ speakBtn.addEventListener('click', async () => {
   speakBtn.disabled = true;
   undoBtn.disabled = true;
   const sentence = buildSentence(words.map((w) => w.id));
+  speakingSentence = true;
+  hideChoices();
   setBoard(sentence.text, '');
-  holdBoard(8000);
   await say(sentence.text, sentence.units);
+  speakingSentence = false;
+  holdBoard(4000);
   words.length = 0;
   renderTray();
 });
@@ -167,6 +173,7 @@ function showChoices(ranked) {
 }
 
 function onRecognized(ranked) {
+  if (speakingSentence) return;
   const [top] = ranked;
   if (top.prob >= CONFIDENT) {
     accept(top);

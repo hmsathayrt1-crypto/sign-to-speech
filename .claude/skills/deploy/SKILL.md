@@ -44,7 +44,7 @@ npm run build        # also fetches the MediaPipe model and wasm into public/
 
 ```bash
 cd web
-npx wrangler pages project create sign-to-speech --production-branch main   # first time only
+npx wrangler pages project create sign-to-speech --production-branch main --force   # first time only; --force keeps it a Pages project (wrangler 4.149)
 npx wrangler pages deploy dist --project-name sign-to-speech --branch main --commit-dirty=true
 ```
 
