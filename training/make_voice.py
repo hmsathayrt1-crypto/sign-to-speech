@@ -38,6 +38,26 @@ def units():
     return sorted(texts)
 
 
+# What the voice is asked to say for a unit: numbers and letters by name
+# (a bare "5" or "ق" comes out as noise), and a full stop so a single word
+# is spoken whole instead of clipped.
+NUMBERS = ['صفر', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة']
+LETTERS = {
+    'ا': 'ألف', 'أ': 'ألف', 'إ': 'ألف', 'آ': 'ألف ممدودة', 'ب': 'باء', 'ت': 'تاء', 'ث': 'ثاء',
+    'ج': 'جيم', 'ح': 'حاء', 'خ': 'خاء', 'د': 'دال', 'ذ': 'ذال', 'ر': 'راء', 'ز': 'زاي', 'س': 'سين',
+    'ش': 'شين', 'ص': 'صاد', 'ض': 'ضاد', 'ط': 'طاء', 'ظ': 'ظاء', 'ع': 'عين', 'غ': 'غين', 'ف': 'فاء',
+    'ق': 'قاف', 'ك': 'كاف', 'ل': 'لام', 'م': 'ميم', 'ن': 'نون', 'ه': 'هاء', 'و': 'واو', 'ي': 'ياء',
+    'ى': 'ألف مقصورة', 'ة': 'تاء مربوطة', 'ء': 'همزة', 'ؤ': 'واو همزة', 'ئ': 'ياء همزة', 'ال': 'أل',
+}
+
+
+def spoken(text):
+    if text.isdigit() and int(text) < len(NUMBERS):
+        text = NUMBERS[int(text)]
+    text = LETTERS.get(text, text)
+    return text if text[-1] in '.،؟!' else text + '.'
+
+
 def post(url, headers, body):
     req = urllib.request.Request(url, json.dumps(body).encode(), {'Content-Type': 'application/json', **headers})
     with urllib.request.urlopen(req, timeout=60) as res:
@@ -82,13 +102,13 @@ def main(provider, *args):
     made = 0
     with tempfile.TemporaryDirectory() as tmp:
         for text in units():
-            key = f'{voice_id}|{text}' if voice_id else text
+            key = f'{voice_id}|{spoken(text)}' if voice_id else text
             name = hashlib.sha1(key.encode()).hexdigest()[:10] + '.mp3'
             index[text] = name
             if (OUT / name).exists():
                 continue
             raw = Path(tmp) / 'clip'
-            say(text, raw)
+            say(spoken(text) if voice_id else text, raw)
             # Trim edge silence so clips chain without gaps; mono MP3 is
             # small and plays everywhere, Safari included.
             subprocess.run([

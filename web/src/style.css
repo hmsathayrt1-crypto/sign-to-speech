@@ -1153,3 +1153,13 @@ body.guide-open {
   font-weight: 800;
   color: var(--amber);
 }
+
+/* Voice credit (required by the ElevenLabs free plan). */
+.credit {
+  color: #8f897f;
+}
+
+.credit::before {
+  content: '·';
+  margin-inline-end: 8px;
+}
