@@ -13,6 +13,14 @@ const SHELL = ['/', '/index.html', '/manifest.webmanifest'];
 
 const versioned = (path) => (FILES[path] ? `${path}?v=${FILES[path]}` : null);
 
+// Cloudflare Pages redirects /index.html to /. A redirected response cannot
+// answer a page navigation, so fetch the page at / and store a clean copy.
+async function fetchClean(path) {
+  const res = await fetch(path === '/index.html' ? '/' : path, { cache: 'reload' });
+  if (!res.redirected) return res;
+  return new Response(await res.blob(), { status: res.status, headers: res.headers });
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
@@ -23,8 +31,10 @@ self.addEventListener('install', (event) => {
       await Promise.all(
         shell.map(async (path) => {
           const key = versioned(path === '/' ? '/index.html' : path);
-          if (key && !(await cache.match(key))) {
-            const res = await fetch(path, { cache: 'reload' });
+          const hit = key && (await cache.match(key));
+          // Also replace a redirected copy stored by an earlier version.
+          if (key && (!hit || hit.redirected)) {
+            const res = await fetchClean(path === '/' ? '/index.html' : path);
             if (res.ok) await cache.put(key, res);
           }
         }),
