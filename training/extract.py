@@ -223,8 +223,8 @@ if __name__ == '__main__':
         for name in names:
             try:
                 run(name)
-            except QuotaError:
-                print(f'quota: {name} refused by Drive, retrying later', flush=True)
+            except (QuotaError, subprocess.CalledProcessError) as e:
+                print(f'{name}: {e!r}, retrying later', flush=True)
                 refused.append(name)
         if not refused:
             break

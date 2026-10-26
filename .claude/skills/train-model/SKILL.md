@@ -59,3 +59,25 @@ which hides how the model does on a new user. Record results in
 2. If the vocabulary changed, regenerate `labels.json` from the label sheet
    and keep the `word` field (the clean display word the server also checks).
 3. Build and run the browser check in the `deploy` skill.
+
+## Letters (static handshapes)
+
+A separate, much smaller model for the «حروف» mode.
+
+```bash
+# ArASL2018 (CC BY 4.0): https://data.mendeley.com/datasets/y7pckrw6z2
+python extract_hands.py /path/to/ArASL_Database_54K_Final   # ~6 min on 4 CPUs → data/arasl.npz
+python train_hands.py eval    # 20% held out (~89%)
+python train_hands.py final   # → web/public/model/letters.{bin,json}, web/public/guide/letters.json
+```
+
+- Features: `training/handshape.py` ⇄ `web/src/handshape.js` (63 numbers: wrist-relative,
+  in wrist-to-middle-knuckle units, left hands mirrored by MediaPipe's handedness). Change both.
+- Landmarks come from `hand_landmarker/float16/1` (same file the browser serves).
+- The photos are 64px crops; they are upscaled and border-padded before detection
+  (see `VIEWS`), otherwise the palm detector misses most of them.
+- The network is exported as raw float32 weights and run in plain JS (`classifyLetter`
+  in `handreader.js`, exact GELU via erf), so check parity with a few feature vectors
+  after changing the architecture.
+- Easy gestures (`web/src/gestures.js`) are rules, not trained; their thresholds were
+  measured on ArASL features (e.g. thumb open = tip >1.0 hand units from the ring knuckle).

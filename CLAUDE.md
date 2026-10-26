@@ -9,7 +9,8 @@
 - `web/`: التطبيق (Vite)، ملفات ثابتة فقط. كل شيء يعمل داخل المتصفح.
 - **ممنوع (قرار المالك):** Workers AI أو أي نموذج مستضاف (OpenRouter وغيره). الجملة بقواعد (`web/src/sentence.js`)، والصوت صوت الجهاز أو مقاطع Piper الجاهزة.
 - `training/`: استخراج النقاط والتدريب (Python). لا تعدّل `web/public/model/sign.onnx` يدوياً؛ يُصدَّر من `train.py`.
-- `training/features.py` و`web/src/features.js` متطابقان دائماً؛ أي تغيير بواحد يتغيّر بالثاني.
+- `training/features.py` و`web/src/features.js` متطابقان دائماً، وكذلك `training/handshape.py` و`web/src/handshape.js`؛ أي تغيير بواحد يتغيّر بالثاني.
+- ثلاثة أوضاع: «إشارات سهلة» (قواعد، `gestures.js`)، «حروف» (`train_hands.py` ← `public/model/letters.*`)، «كلمات» (KArSL، `train.py`).
 
 ## المهارات
 - `train-model`: الاستخراج، التدريب، التقييم، التصدير.

@@ -59,8 +59,27 @@ body {
 
 .bar-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  row-gap: 10px;
+}
+
+/* Mode switch: which kind of signs the camera reads. */
+.modes,
+.guide-modes {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.modes {
+  flex-basis: 100%;
+}
+
+.guide-modes {
+  margin-bottom: 16px;
 }
 
 .name {
@@ -310,6 +329,30 @@ body {
     opacity: 1;
     filter: none;
   }
+}
+
+/* Hold progress: fills while a handshape is held still, like a charging LED row. */
+.hold {
+  height: 4px;
+  margin-top: 10px;
+  border-radius: 2px;
+  background: var(--amber-dim);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 160ms;
+}
+
+.hold i {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+  box-shadow: 0 0 8px var(--amber-glow);
+  transform: scaleX(var(--p, 0));
+  transform-origin: right;
+}
+
+.app[data-holding] .hold {
+  opacity: 1;
 }
 
 .board-sub {
@@ -944,4 +987,164 @@ body.guide-open {
   .go {
     transition: none;
   }
+}
+
+/* ---------- one-hand modes in the dictionary ---------- */
+
+.guide-panel[hidden] {
+  display: none;
+}
+
+.gesture-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 10px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gesture {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 16px;
+  border-radius: 6px;
+  background: #050505;
+  box-shadow: inset 0 0 0 1px var(--metal);
+}
+
+.gesture-emoji {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: 2.75rem;
+  line-height: 1;
+}
+
+.gesture-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.gesture-phrase {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--amber);
+}
+
+.gesture-how {
+  margin: 4px 0 10px;
+  color: var(--paper-2);
+  line-height: 1.6;
+}
+
+.gesture-tools,
+.gesture-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gesture-edit input,
+.own-form input {
+  flex: 1 1 140px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--paper);
+  font: inherit;
+  font-size: 1.0625rem;
+  box-shadow: inset 0 0 0 1px var(--metal-hi);
+  caret-color: var(--amber);
+}
+
+.gesture-edit input:focus,
+.own-form input:focus {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--amber);
+}
+
+.own {
+  margin-top: 28px;
+  padding: 18px 20px;
+  border-radius: 6px;
+  background: #050505;
+  box-shadow: inset 0 0 0 1px var(--metal);
+}
+
+.own h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.own-hint {
+  margin: 6px 0 14px;
+  color: var(--paper-2);
+  line-height: 1.6;
+}
+
+.own-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.own-record {
+  min-height: 48px;
+  padding: 0 22px;
+  font-size: 1.125rem;
+}
+
+.own-list {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.own-list:empty {
+  display: none;
+}
+
+.own-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.own-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--amber);
+}
+
+.letter-grid {
+  margin-top: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+}
+
+.letter-grid canvas {
+  aspect-ratio: 1;
+}
+
+.letter-word {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--amber);
 }

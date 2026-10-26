@@ -1,5 +1,5 @@
 import './style.css';
-import { createTracker } from './tracker.js';
+import { createHandTracker, createTracker } from './tracker.js';
 import { clearCanvas, drawResult } from './draw.js';
 import { frameVector, hasLeftHand, hasRightHand } from './features.js';
 import { CONFIDENT, UNSURE, createRecognizer } from './recognizer.js';
@@ -7,6 +7,10 @@ import { speak, stopSpeaking } from './speech.js';
 import { buildSentence } from './sentence.js';
 import { registerServiceWorker, setupInstall } from './pwa.js';
 import { setupGuide } from './guide.js';
+import { createHandReader, loadCustom, loadLetters, saveCustom } from './handreader.js';
+import { phraseFor, setupHandGuide } from './handguide.js';
+import { getMode, modeButtons, onMode } from './mode.js';
+import lexicon from './lexicon.json' with { type: 'json' };
 
 const app = document.querySelector('.app');
 const video = document.getElementById('video');
@@ -22,11 +26,18 @@ const undoBtn = document.getElementById('undo');
 const fpsEl = document.getElementById('fps');
 const meterRight = document.getElementById('meter-right');
 const meterLeft = document.getElementById('meter-left');
+const holdBar = document.getElementById('hold');
+const idleHint = document.getElementById('idle-hint');
 
 const digits = new Intl.NumberFormat('ar', { maximumFractionDigits: 0 });
 
-let tracker = null;
+let tracker = null; // Holistic, for KArSL words
 let recognizer = null;
+let handTracker = null; // hands only, for easy gestures and letters
+let handReader = null;
+let letterNet = null;
+let readerMode = null; // the mode handReader was made for
+let teaching = null; // { phrase, until, samples } while learning a sign
 let stream = null;
 let running = false;
 let lastTimestamp = -1;
@@ -89,6 +100,12 @@ const LIVE_STATUS = {
   oneHand: ['يد واحدة', 'أرى يداً واحدة.'],
   twoHands: ['أرى يديك', 'كل شيء جاهز للإشارة.'],
   capturing: ['…', 'أتابع الإشارة.'],
+  noHand: ['ارفع يدك', 'قرّب يدك من الكاميرا والكف ظاهرة.'],
+};
+
+const HAND_READY = {
+  easy: ['أشِر', 'اعمل شكلاً من القاموس وثبّته لحظة.'],
+  letters: ['تهجّى', 'اعمل شكل الحرف وثبّته لحظة.'],
 };
 
 function setLiveStatus(key, now) {
@@ -97,7 +114,11 @@ function setLiveStatus(key, now) {
     pendingSince = now;
     return;
   }
-  if (now - pendingSince < STEADY_MS || now < holdUntil || speakingSentence || practice || !choicesEl.hidden) return;
+  if (now - pendingSince < STEADY_MS || now < holdUntil || speakingSentence || practice || teaching || !choicesEl.hidden) return;
+  if (key === 'hand') {
+    setBoard(...HAND_READY[getMode()]);
+    return;
+  }
   if (recognizer && key === 'twoHands') {
     setBoard('أشِر', 'أنزل يديك بعد كل إشارة لأفهمها.');
     return;
@@ -298,31 +319,126 @@ function onFrame() {
   // detectForVideo needs strictly increasing timestamps.
   if (video.readyState >= 2 && now > lastTimestamp) {
     lastTimestamp = now;
-    const result = tracker.detectForVideo(mirroredFrame(), now);
-    drawResult(overlay, video, result);
-
-    const v = frameVector(result);
-    const right = hasRightHand(v);
-    const left = hasLeftHand(v);
-    setMeter(meterRight, right);
-    setMeter(meterLeft, left);
-
-    if (recognizer) {
-      recognizer.push(v, now).then((ranked) => ranked && running && onRecognized(ranked));
-      app.toggleAttribute('data-capturing', recognizer.capturing);
-    }
-
-    const hands = Number(right) + Number(left);
-    let key = result.poseLandmarks.length === 0 && hands === 0
-      ? 'nobody'
-      : ['noHands', 'oneHand', 'twoHands'][hands];
-    if (recognizer?.capturing) key = 'capturing';
-    setLiveStatus(key, now);
+    if (getMode() === 'words') wordsFrame(now);
+    else handFrame(now);
     updateFps(now);
   }
   video.requestVideoFrameCallback
     ? video.requestVideoFrameCallback(onFrame)
     : requestAnimationFrame(onFrame);
+}
+
+function wordsFrame(now) {
+  const result = tracker.detectForVideo(mirroredFrame(), now);
+  drawResult(overlay, video, result);
+
+  const v = frameVector(result);
+  const right = hasRightHand(v);
+  const left = hasLeftHand(v);
+  setMeter(meterRight, right);
+  setMeter(meterLeft, left);
+
+  if (recognizer) {
+    recognizer.push(v, now).then((ranked) => ranked && running && onRecognized(ranked));
+    app.toggleAttribute('data-capturing', recognizer.capturing);
+  }
+
+  const hands = Number(right) + Number(left);
+  let key = result.poseLandmarks.length === 0 && hands === 0
+    ? 'nobody'
+    : ['noHands', 'oneHand', 'twoHands'][hands];
+  if (recognizer?.capturing) key = 'capturing';
+  setLiveStatus(key, now);
+}
+
+// Letter forms to lexicon ids, so spelled letters join into names.
+const LETTER_ID = {};
+for (const [id, e] of Object.entries(lexicon.signs)) if (e.cat === 'letter') LETTER_ID[e.form] ??= id;
+
+function handFrame(now) {
+  const result = handTracker.detectForVideo(mirroredFrame(), now);
+  // MediaPipe names hands assuming a mirrored selfie frame, which this is.
+  const hands = { left: [], right: [] };
+  result.landmarks.forEach((h, i) => {
+    const side = result.handednesses[i]?.[0]?.categoryName === 'Right' ? 'right' : 'left';
+    hands[side].push(h);
+  });
+  drawResult(overlay, video, { poseLandmarks: [], faceLandmarks: [], leftHandLandmarks: hands.left, rightHandLandmarks: hands.right });
+  setMeter(meterRight, hands.right.length > 0);
+  setMeter(meterLeft, hands.left.length > 0);
+  const aspect = video.videoWidth / video.videoHeight;
+
+  if (teaching) return teachFrame(result, aspect, now);
+
+  const r = handReader.push(result, aspect, now);
+  holdBar.style.setProperty('--p', r.progress);
+  app.toggleAttribute('data-holding', r.progress > 0);
+  if (r.candidate && now >= holdUntil && !speakingSentence) {
+    boardSub.textContent = `ثبّت يدك… ${labelText(r.candidate)}`;
+  }
+  if (r.emit && !speakingSentence && !document.body.classList.contains('guide-open')) {
+    const e = r.emit;
+    if (getMode() === 'letters') accept({ id: LETTER_ID[e.key] ?? { cat: 'letter', form: e.key }, word: e.key });
+    else accept({ id: { cat: 'phrase', form: labelText(e) }, word: labelText(e) });
+  }
+  setLiveStatus(r.hand ? 'hand' : 'noHand', now);
+}
+
+function labelText(label) {
+  if (label.custom) return label.custom.phrase;
+  if (getMode() === 'letters') return label.key;
+  return phraseFor(label.key);
+}
+
+// ---------- teaching a sign of one's own ----------
+
+const TEACH_COUNTDOWN = 3000;
+const TEACH_RECORD = 2500;
+
+async function teach(phrase) {
+  location.hash = '';
+  if (getMode() !== 'easy') document.querySelector('#modes [data-mode="easy"]').click();
+  if (!running) await start();
+  if (!running) return;
+  teaching = { phrase, start: performance.now(), samples: [] };
+}
+
+function teachFrame(result, aspect, now) {
+  const t = now - teaching.start;
+  if (t < TEACH_COUNTDOWN) {
+    setBoard(String(Math.ceil((TEACH_COUNTDOWN - t) / 1000)), `جهّز شكل «${teaching.phrase}» بيدك…`);
+    return;
+  }
+  if (t < TEACH_COUNTDOWN + TEACH_RECORD) {
+    const f = handReader.features(result, aspect);
+    if (f) teaching.samples.push(Array.from(f, (v) => Math.round(v * 1000) / 1000));
+    setBoard('ثبّت يدك', 'أتعلّم الشكل… حرّكها قليلاً يميناً ويساراً.');
+    holdBar.style.setProperty('--p', (t - TEACH_COUNTDOWN) / TEACH_RECORD);
+    app.toggleAttribute('data-holding', true);
+    return;
+  }
+  const { phrase, samples } = teaching;
+  teaching = null;
+  app.toggleAttribute('data-holding', false);
+  if (samples.length < 6) {
+    setBoard('لم أرَ يدك', 'حاول مرة أخرى ويدك قريبة وواضحة.', 'error');
+    holdBoard(4000);
+    return;
+  }
+  // Keep ~25 samples spread across the recording.
+  const step = Math.max(1, Math.floor(samples.length / 25));
+  const list = loadCustom();
+  list.push({ id: Date.now().toString(36), phrase, samples: samples.filter((_, i) => i % step === 0) });
+  if (!saveCustom(list)) {
+    setBoard('لم تُحفظ', 'المتصفح لا يسمح بالحفظ على هذا الجهاز.', 'error');
+    holdBoard(4000);
+    return;
+  }
+  handGuide.renderOwn();
+  handReader.reset();
+  setBoard(phrase, 'تعلّمتُها. اعمل الشكل وثبّته لأقولها.');
+  holdBoard(4000);
+  say(phrase);
 }
 
 // ---------- start / stop ----------
@@ -332,19 +448,34 @@ function setBusy(busy, label) {
   toggleLabel.textContent = label;
 }
 
+const progress = (p) => {
+  boardSub.textContent = `يُحمَّل النموذج… ${digits.format(p * 100)}٪`;
+};
+
 async function loadModels() {
-  if (!tracker) {
-    setBoard('جارٍ التحميل', 'يُحمَّل النموذج مرة واحدة فقط.');
-    tracker = await createTracker((p) => {
-      boardSub.textContent = `يُحمَّل النموذج… ${digits.format(p * 100)}٪`;
-    });
+  const mode = getMode();
+  if (mode === 'words') {
+    if (!tracker) {
+      setBoard('جارٍ التحميل', 'يُحمَّل النموذج مرة واحدة فقط.');
+      tracker = await createTracker(progress);
+    }
+    if (!recognizer) {
+      // Tracking still works without the sign model; recognition is skipped.
+      recognizer = await createRecognizer().catch((err) => {
+        console.error('sign model unavailable', err);
+        return null;
+      });
+    }
+    return;
   }
-  if (!recognizer) {
-    // Tracking still works without the sign model; recognition is skipped.
-    recognizer = await createRecognizer().catch((err) => {
-      console.error('sign model unavailable', err);
-      return null;
-    });
+  if (!handTracker) {
+    setBoard('جارٍ التحميل', 'يُحمَّل النموذج مرة واحدة فقط.');
+    handTracker = await createHandTracker(progress);
+  }
+  if (mode === 'letters') letterNet ??= await loadLetters();
+  if (readerMode !== mode) {
+    handReader = createHandReader(mode, { net: letterNet, custom: loadCustom });
+    readerMode = mode;
   }
 }
 
@@ -382,7 +513,11 @@ async function start() {
 
   running = true;
   app.dataset.state = 'running';
-  setBoard('أبحث عنك', recognizer ? 'اجلس أمام الكاميرا.' : 'التعرّف على الإشارات غير متاح الآن؛ التتبع فقط.');
+  if (getMode() === 'words') {
+    setBoard('أبحث عنك', recognizer ? 'اجلس أمام الكاميرا.' : 'التعرّف على الإشارات غير متاح الآن؛ التتبع فقط.');
+  } else {
+    setBoard('ارفع يدك', 'قرّب يدك من الكاميرا والكف ظاهرة.');
+  }
   setBusy(false, 'إيقاف');
   fpsWindowStart = performance.now();
   frames = 0;
@@ -398,6 +533,9 @@ function stopStream() {
 function stop() {
   running = false;
   practice = null;
+  teaching = null;
+  handReader?.reset();
+  app.toggleAttribute('data-holding', false);
   stopStream();
   stopSpeaking();
   recognizer?.reset();
@@ -420,10 +558,30 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && running) stop();
 });
 
+// ---------- modes ----------
+
+const IDLE_HINT = {
+  easy: 'ارفع يدك أمام الكاميرا واعمل شكلاً من القاموس.',
+  letters: 'ارفع يدك أمام الكاميرا واعمل شكل الحرف.',
+  words: 'ضع الهاتف أمامك بحيث تظهر يداك وصدرك.',
+};
+
+modeButtons(document.getElementById('modes'));
+onMode((mode) => {
+  app.dataset.mode = mode;
+  idleHint.textContent = IDLE_HINT[mode];
+  // Each mode needs its own model; restart the camera with it.
+  if (running) {
+    stop();
+    start();
+  }
+});
+
 app.dataset.state = 'idle';
 renderTray();
 registerServiceWorker();
-setupGuide({ speak: (text, units) => say(text, units), practise: startPractice });
+const handGuide = setupHandGuide({ speak: (text) => say(text), teach });
+setupGuide({ speak: (text, units) => say(text, units), practise: startPractice, letters: handGuide.renderLetters });
 setupInstall(document.getElementById('install'), (line, sub) => {
   setBoard(line, sub);
   holdBoard(6000);

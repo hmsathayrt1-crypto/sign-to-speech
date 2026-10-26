@@ -5,6 +5,7 @@
 import lexicon from './lexicon.json' with { type: 'json' };
 import { buildSentence } from './sentence.js';
 import { bounds, drawFrame, frames } from './skeleton.js';
+import { modeButtons, onMode } from './mode.js';
 
 // Everyday first, health last.
 const CATEGORIES = [
@@ -30,7 +31,8 @@ const $ = (id) => document.getElementById(id);
 
 /**
  * @param {{ speak: (text: string, units?: string[]) => Promise<void>,
- *           practise: (sign: {id: number, word: string}) => void }} actions
+ *           practise: (sign: {id: number, word: string}) => void,
+ *           letters: () => void }} actions
  */
 export function setupGuide(actions) {
   const root = $('guide');
@@ -44,6 +46,7 @@ export function setupGuide(actions) {
   let category = 'all';
   let current = null; // sign shown in the detail view
   let slow = false;
+
 
   // ---------- loading ----------
 
@@ -106,7 +109,7 @@ export function setupGuide(actions) {
       const fs = frames(sign);
       tiles.push({ li, canvas, label, cat: lexicon.signs[label.id]?.cat, frames: fs, box: bounds(fs), visible: false });
     }
-    $('guide-count').textContent = `${tiles.length} إشارة`;
+    if (!root.querySelector('[data-panel="words"]').hidden) $('guide-count').textContent = `${tiles.length} إشارة`;
     $('vocab-note').textContent = tiles.some((t) => t.cat === 'greet')
       ? `أفهم هذه الإشارات فقط (${tiles.length})، من لغة الإشارة السعودية.`
       : `أفهم هذه الإشارات فقط (${tiles.length})، من لغة الإشارة السعودية. الكلمات اليومية (التحيات والعائلة والمشاعر والحروف) قيد التدريب وستظهر هنا قريباً.`;
@@ -142,6 +145,16 @@ export function setupGuide(actions) {
     }, { root: null, rootMargin: '100px' });
     for (const t of tiles) observer.observe(t.li);
   }
+
+  // ---------- panels: one per mode ----------
+
+  const COUNT = { easy: 'إشارات سهلة', letters: 'حروف', words: '' };
+  modeButtons($('guide-modes'));
+  onMode((mode) => {
+    for (const p of root.querySelectorAll('.guide-panel')) p.hidden = p.dataset.panel !== mode;
+    if (mode === 'letters') actions.letters();
+    $('guide-count').textContent = mode === 'words' ? (tiles.length ? `${tiles.length} إشارة` : '') : COUNT[mode];
+  });
 
   // ---------- detail ----------
 

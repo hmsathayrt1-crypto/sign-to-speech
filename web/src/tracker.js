@@ -1,11 +1,10 @@
-import { FilesetResolver, HolisticLandmarker } from '@mediapipe/tasks-vision';
+import { FilesetResolver, HandLandmarker, HolisticLandmarker } from '@mediapipe/tasks-vision';
 
 const WASM_PATH = '/mediapipe/wasm';
-const MODEL_PATH = '/mediapipe/holistic_landmarker.task';
 
 /** Downloads the model with progress, so the board can show it. */
-async function fetchModel(onProgress) {
-  const res = await fetch(MODEL_PATH);
+async function fetchModel(path, onProgress) {
+  const res = await fetch(path);
   if (!res.ok) throw new Error(`model ${res.status}`);
   const total = Number(res.headers.get('content-length')) || 0;
   const reader = res.body.getReader();
@@ -27,26 +26,35 @@ async function fetchModel(onProgress) {
   return buffer;
 }
 
-/**
- * Creates the Holistic landmarker. Tries the GPU first and falls back to
- * the CPU, since some phones and headless browsers have no usable WebGL.
- */
-export async function createTracker(onProgress = () => {}) {
+/** Tries the GPU first and falls back to the CPU, since some phones and
+ * headless browsers have no usable WebGL. */
+async function create(Task, path, options, onProgress) {
   const [fileset, model] = await Promise.all([
     FilesetResolver.forVisionTasks(WASM_PATH),
-    fetchModel(onProgress),
+    fetchModel(path, onProgress),
   ]);
   for (const delegate of ['GPU', 'CPU']) {
     try {
-      return await HolisticLandmarker.createFromOptions(fileset, {
+      return await Task.createFromOptions(fileset, {
         baseOptions: { modelAssetBuffer: model, delegate },
         runningMode: 'VIDEO',
+        ...options,
       });
     } catch (err) {
       if (delegate === 'CPU') throw err;
       console.warn('GPU delegate failed, falling back to CPU', err);
     }
   }
+}
+
+/** Body, face and hands, for the KArSL word signs. */
+export function createTracker(onProgress = () => {}) {
+  return create(HolisticLandmarker, '/mediapipe/holistic_landmarker.task', {}, onProgress);
+}
+
+/** Hands only, for letters and easy gestures; works close to the camera. */
+export function createHandTracker(onProgress = () => {}) {
+  return create(HandLandmarker, '/mediapipe/hand_landmarker.task', { numHands: 2 }, onProgress);
 }
 
 export { HolisticLandmarker };

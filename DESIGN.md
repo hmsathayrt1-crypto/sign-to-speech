@@ -48,6 +48,16 @@ screens). UI at 400–700. No other faces.
   white; the signer's right hand amber, left hand warm white; mirror view
   (right hand on screen right), fitted to the sign's own movement.
 
+- **Mode switch**: three pills under the header (إشارات سهلة / حروف / كلمات),
+  same pill style as dictionary categories; the dictionary repeats them and
+  both stay in sync.
+- **Hold bar**: 4px amber row under the board's second line that fills
+  while a handshape is held still; hidden otherwise.
+- **Gesture cards**: black panel, emoji on a 72px stage tile, phrase in amber
+  at 800, how-to in paper-2, pill actions (hear, change meaning).
+- **Letter tiles**: same LED tiles as signs, one static amber hand (soft palm
+  fill, warm-white fingertips) and the letter large beneath.
+
 ## Layout
 Phone: header, stage, board, button stacked. Wide screens (≥900px, landscape):
 stage on the start side, board and button on the other, so the person across

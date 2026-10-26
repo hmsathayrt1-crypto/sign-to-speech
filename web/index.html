@@ -28,6 +28,11 @@
             ثبّت التطبيق
           </button>
         </div>
+        <nav class="modes" id="modes" aria-label="نوع الإشارات">
+          <button class="cat" type="button" data-mode="easy" aria-pressed="true">إشارات سهلة</button>
+          <button class="cat" type="button" data-mode="letters" aria-pressed="false">حروف</button>
+          <button class="cat" type="button" data-mode="words" aria-pressed="false">كلمات</button>
+        </nav>
       </header>
 
       <main class="stage-row">
@@ -43,7 +48,7 @@
             <svg viewBox="0 0 64 64" aria-hidden="true" class="idle-mark">
               <path d="M24 34V14a4 4 0 0 1 8 0v16m0-4V10a4 4 0 0 1 8 0v20m0-12a4 4 0 0 1 8 0v18c0 12-7 20-17 20-7 0-11-3-15-9l-6-10a4 4 0 0 1 7-4l5 7" />
             </svg>
-            <p>ضع الهاتف أمامك بحيث تظهر يداك وصدرك.</p>
+            <p id="idle-hint">ارفع يدك أمام الكاميرا واعمل شكلاً من القاموس.</p>
             <button class="idle-guide" type="button" data-open-guide>الإشارات التي أفهمها</button>
           </div>
         </div>
@@ -66,6 +71,7 @@
           </svg>
         </div>
         <p class="board-sub" id="board-sub">اضغط «ابدأ» لتشغيل الكاميرا.</p>
+        <div class="hold" id="hold" aria-hidden="true"><i></i></div>
         <div class="choices" id="choices" hidden></div>
       </section>
 
@@ -105,8 +111,54 @@
       </header>
 
       <div class="guide-list" id="guide-list">
+        <nav class="guide-modes" id="guide-modes" aria-label="نوع الإشارات">
+          <button class="cat" type="button" data-mode="easy" aria-pressed="true">إشارات سهلة</button>
+          <button class="cat" type="button" data-mode="letters" aria-pressed="false">حروف</button>
+          <button class="cat" type="button" data-mode="words" aria-pressed="false">كلمات</button>
+        </nav>
+
+        <div class="guide-panel" data-panel="easy">
+          <section class="howto">
+            <h3>إشارات سهلة بيد واحدة</h3>
+            <ol>
+              <li><strong>ارفع يدك</strong> قريبة من الكاميرا، والكف ظاهرة.</li>
+              <li><strong>اعمل الشكل وثبّته</strong> حتى يمتلئ الشريط تحت اللوحة.</li>
+              <li><strong>غيّر الشكل أو أنزل يدك</strong> قبل الكلمة التالية.</li>
+            </ol>
+            <p class="howto-note">يمكنك تغيير معنى أي إشارة، أو تعليم التطبيق إشارة من عندك.</p>
+          </section>
+          <ul class="gesture-list" id="gesture-list"></ul>
+
+          <section class="own" aria-labelledby="own-title">
+            <h3 id="own-title">إشاراتك الخاصة</h3>
+            <p class="own-hint">اعمل أي شكل بيدك، وأخبر التطبيق بمعناه. يبقى على جهازك فقط.</p>
+            <form class="own-form" id="own-form">
+              <input id="own-phrase" type="text" maxlength="40" placeholder="المعنى، مثلاً: أنا جوعان" autocomplete="off" required />
+              <button class="go own-record" type="submit">
+                <svg class="go-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" /></svg>
+                علّمها
+              </button>
+            </form>
+            <ul class="own-list" id="own-list"></ul>
+          </section>
+        </div>
+
+        <div class="guide-panel" data-panel="letters" hidden>
+          <section class="howto">
+            <h3>تهجئة بالحروف</h3>
+            <ol>
+              <li><strong>اعمل شكل الحرف</strong> بيد واحدة وثبّته لحظة.</li>
+              <li><strong>الحروف المتتالية تصير كلمة</strong>، مثل اسمك.</li>
+              <li><strong>لتكرار نفس الحرف</strong> أنزل يدك وارفعها من جديد.</li>
+            </ol>
+            <p class="howto-note">الرسمة كما ترى يدك اليمنى على الشاشة. الأشكال مأخوذة من مجموعة صور ArASL2018.</p>
+          </section>
+          <ul class="sign-grid letter-grid" id="letter-grid"></ul>
+        </div>
+
+        <div class="guide-panel" data-panel="words" hidden>
         <section class="howto" aria-labelledby="howto-title">
-          <h3 id="howto-title">كيف تؤشّر</h3>
+          <h3 id="howto-title">كلمات بالحركة (أصعب)</h3>
           <ol>
             <li><strong>ضع الهاتف أمامك</strong> على بعد ذراع، بحيث يظهر رأسك وصدرك ويداك.</li>
             <li><strong>ارفع يديك</strong> وأشِر الكلمة مرة واحدة، بسرعتك العادية.</li>
@@ -126,6 +178,7 @@
 
         <ul class="sign-grid" id="sign-grid"></ul>
         <p class="guide-empty" id="guide-empty" hidden>لا توجد كلمة بهذا الاسم.</p>
+        </div>
       </div>
 
       <article class="sign-detail" id="sign-detail" hidden>

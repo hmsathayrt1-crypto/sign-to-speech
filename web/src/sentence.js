@@ -7,6 +7,7 @@
 //   يحب، أم                      →  أنا أحب أمي.
 //   مريض، صداع، حمى، صيدلية     →  أنا مريض، عندي صداع وحمى، أريد الذهاب إلى الصيدلية.
 //   م، ح، م، د                   →  محمد.
+//   ✋ (مرحبا)، 🤟 (أحبك)          →  مرحبا، أحبك.
 //
 // Returns the text and its spoken units; each unit has a pre-generated
 // voice clip (training/make_voice.py), except spelled names, whose units
@@ -29,8 +30,10 @@ function spell(letters) {
 }
 
 /**
- * Turns the signs into tokens, merging runs of letters into names.
- * @param {number[]} ids
+ * Turns the signs into tokens, merging runs of letters into names. An item
+ * is a lexicon id, or a ready token such as an easy-gesture phrase
+ * ({ cat: 'phrase', form }).
+ * @param {(number | string | {cat: string, form: string})[]} ids
  */
 function tokens(ids) {
   const out = [];
@@ -40,7 +43,7 @@ function tokens(ids) {
     letters = [];
   };
   for (const id of ids) {
-    const e = lexicon.signs[id];
+    const e = typeof id === 'object' ? id : lexicon.signs[id];
     if (!e) continue;
     if (e.cat === 'letter') {
       letters.push(e);
@@ -56,7 +59,7 @@ function tokens(ids) {
 // Clause kinds and the word that opens each.
 const LEAD = { feel: T.i, verb: T.i, want: T.want, have: T.have, need: T.need, go: T.go, ask: T.ask };
 
-/** @param {number[]} ids sign ids in the order they were signed. */
+/** @param {Parameters<typeof tokens>[0]} ids signs in the order they were signed. */
 export function buildSentence(ids) {
   const clauses = [];
   let open = null; // the clause new signs can still join
@@ -73,6 +76,7 @@ export function buildSentence(ids) {
   for (const tok of tokens(ids)) {
     switch (tok.cat) {
       case 'greet':
+      case 'phrase':
         clauses.push({ kind: 'fixed', items: [tok] });
         open = null;
         break;
