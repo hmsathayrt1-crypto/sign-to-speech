@@ -7,6 +7,7 @@ import * as ort from 'onnxruntime-web/wasm';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import ortMjs from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
 import { FRAME_DIM, shoulders, wristHeights } from './features.js';
+import lexicon from './lexicon.json' with { type: 'json' };
 
 const SEQ_LEN = 32; // must match training/train.py
 const SAMPLE_MS = 60; // keep ~15 frames per second, like the training data
@@ -59,13 +60,19 @@ export async function createRecognizer() {
   let lastSample = -Infinity;
   let busy = false;
 
+  // Classes the model knows but the app no longer offers (removed from the
+  // lexicon) never win; the rest are renormalized.
+  const offered = labels.map((l) => String(l.id) in lexicon.signs);
+
   async function classify(seq) {
     const input = new ort.Tensor('float32', resample(seq), [1, SEQ_LEN, FRAME_DIM]);
     const { probs } = await session.run({ frames: input });
-    const ranked = Array.from(probs.data, (p, i) => ({ p, i }))
+    const kept = Array.from(probs.data, (p, i) => (offered[i] ? p : 0));
+    const total = kept.reduce((a, b) => a + b, 0) || 1;
+    const ranked = kept.map((p, i) => ({ p: p / total, i }))
       .sort((a, b) => b.p - a.p)
       .slice(0, 3)
-      .map(({ p, i }) => ({ id: labels[i].id, word: labels[i].word, prob: p }));
+      .map(({ p, i }) => ({ id: labels[i].id, word: lexicon.signs[labels[i].id]?.word ?? labels[i].word, prob: p }));
     return ranked;
   }
 

@@ -1,121 +1,1327 @@
 {
-  "_comment": "How each KArSL-100 sign enters a sentence. cat decides the clause, form is the word as it appears there. Read by web/src/sentence.js and training/make_voice.py.",
-  "templates": {
-    "have": "عندي",
-    "in": "في",
-    "and": "و",
-    "problem": "مشكلة",
-    "need": "أحتاج",
-    "go": "أريد الذهاب إلى",
-    "ask": "أسأل عن",
-    "i": "أنا"
+ "_comment": "Every sign the model knows. cat decides how it enters a sentence (web/src/sentence.js), word is shown, form is how it is said in a sentence. Class order of the model = sorted ids (train.py).",
+ "templates": {
+  "have": "عندي",
+  "in": "في",
+  "and": "و",
+  "problem": "مشكلة",
+  "need": "أحتاج",
+  "go": "أريد الذهاب إلى",
+  "ask": "أسأل عن",
+  "i": "أنا",
+  "want": "أريد"
+ },
+ "signs": {
+  "289": {
+   "cat": "greet",
+   "word": "أهلاً وسهلاً",
+   "form": "أهلاً وسهلاً"
   },
-  "signs": {
-    "71": { "cat": "body", "form": "الهيكل العظمي" },
-    "72": { "cat": "body", "form": "الجمجمة" },
-    "73": { "cat": "body", "form": "العمود الفقري" },
-    "74": { "cat": "body", "form": "القفص الصدري" },
-    "75": { "cat": "body", "form": "الجهاز التنفسي" },
-    "76": { "cat": "body", "form": "القصبة الهوائية" },
-    "77": { "cat": "body", "form": "الرئتين" },
-    "78": { "cat": "body", "form": "التنفس" },
-    "79": { "cat": "body", "form": "الجهاز الهضمي" },
-    "80": { "cat": "body", "form": "الوجه" },
-    "81": { "cat": "body", "form": "البلعوم" },
-    "82": { "cat": "body", "form": "الكبد" },
-    "83": { "cat": "body", "form": "البنكرياس" },
-    "84": { "cat": "body", "form": "الأمعاء الدقيقة" },
-    "85": { "cat": "body", "form": "الأمعاء الغليظة" },
-    "86": { "cat": "body", "form": "الزائدة الدودية" },
-    "87": { "cat": "body", "form": "الجهاز العصبي" },
-    "88": { "cat": "body", "form": "القلب" },
-    "89": { "cat": "body", "form": "الحواس الخمس" },
-    "90": { "cat": "body", "form": "العضلات" },
-    "91": { "cat": "body", "form": "الأنسجة" },
-    "107": { "cat": "body", "form": "نبض القلب" },
-    "129": { "cat": "body", "form": "ضغط الدم" },
-    "158": { "cat": "body", "form": "الأعصاب" },
-
-    "94": { "cat": "symptom", "form": "جرح نازف", "local": true },
-    "95": { "cat": "symptom", "form": "حروق", "local": true },
-    "111": { "cat": "symptom", "form": "التهاب", "local": true },
-    "112": { "cat": "symptom", "form": "تورم", "local": true },
-    "113": { "cat": "symptom", "form": "زكام" },
-    "114": { "cat": "symptom", "form": "عدوى" },
-    "115": { "cat": "symptom", "form": "صداع" },
-    "116": { "cat": "symptom", "form": "ألم", "local": true },
-    "117": { "cat": "symptom", "form": "حمى" },
-    "118": { "cat": "symptom", "form": "إسهال" },
-    "119": { "cat": "symptom", "form": "إمساك" },
-    "120": { "cat": "symptom", "form": "مغص" },
-    "125": { "cat": "symptom", "form": "تساقط الشعر" },
-    "130": { "cat": "symptom", "form": "حساسية" },
-    "131": { "cat": "symptom", "form": "حكة", "local": true },
-    "121": { "cat": "symptom", "form": "مرض السكري" },
-    "122": { "cat": "symptom", "form": "أزمة قلبية" },
-    "123": { "cat": "symptom", "form": "سرطان" },
-    "124": { "cat": "symptom", "form": "مرض الإيدز" },
-    "126": { "cat": "symptom", "form": "سكتة قلبية" },
-    "127": { "cat": "symptom", "form": "شلل نصفي" },
-    "128": { "cat": "symptom", "form": "شلل دماغي" },
-    "133": { "cat": "symptom", "form": "الدورة الشهرية" },
-    "144": { "cat": "symptom", "form": "إدمان" },
-    "145": { "cat": "symptom", "form": "توحد" },
-    "146": { "cat": "symptom", "form": "متلازمة داون" },
-    "151": { "cat": "symptom", "form": "إعاقة" },
-    "152": { "cat": "symptom", "form": "إعاقة ذهنية" },
-    "153": { "cat": "symptom", "form": "إعاقة جسدية" },
-    "154": { "cat": "symptom", "form": "إعاقة بصرية" },
-    "155": { "cat": "symptom", "form": "إعاقة سمعية" },
-
-    "93": { "cat": "need", "form": "إسعافات أولية" },
-    "96": { "cat": "need", "form": "مخدر" },
-    "97": { "cat": "need", "form": "عملية جراحية" },
-    "98": { "cat": "need", "form": "شاش" },
-    "99": { "cat": "need", "form": "شريط لاصق" },
-    "101": { "cat": "need", "form": "تحليل دم" },
-    "102": { "cat": "need", "form": "فحص سريري" },
-    "103": { "cat": "need", "form": "فحص النظر" },
-    "104": { "cat": "need", "form": "ميزان حرارة" },
-    "105": { "cat": "need", "form": "سماعة أذن" },
-    "106": { "cat": "need", "form": "جهاز قياس الضغط" },
-    "108": { "cat": "need", "form": "تحليل طبي" },
-    "110": { "cat": "need", "form": "صورة أشعة" },
-    "132": { "cat": "need", "form": "دواء" },
-    "135": { "cat": "need", "form": "كبسولة" },
-    "136": { "cat": "need", "form": "دواء شراب" },
-    "137": { "cat": "need", "form": "مرهم" },
-    "138": { "cat": "need", "form": "قطارة" },
-    "139": { "cat": "need", "form": "إبرة" },
-    "140": { "cat": "need", "form": "تلقيح" },
-    "141": { "cat": "need", "form": "تطعيم" },
-    "142": { "cat": "need", "form": "أشعة ليزر" },
-
-    "92": { "cat": "place", "form": "المستشفى" },
-    "100": { "cat": "place", "form": "الصيدلية" },
-    "109": { "cat": "place", "form": "المختبر" },
-
-    "134": { "cat": "state", "form": "مريض" },
-    "159": { "cat": "state", "form": "بخير" },
-
-    "160": { "cat": "verb", "form": "آكل" },
-    "161": { "cat": "verb", "form": "أشرب" },
-    "162": { "cat": "verb", "form": "أنام" },
-    "163": { "cat": "verb", "form": "أستيقظ" },
-    "164": { "cat": "verb", "form": "أسمع" },
-    "165": { "cat": "verb", "form": "أسكت" },
-    "166": { "cat": "verb", "form": "أشم" },
-    "167": { "cat": "verb", "form": "أصعد" },
-    "168": { "cat": "verb", "form": "أنزل" },
-    "169": { "cat": "verb", "form": "أفتح" },
-    "170": { "cat": "verb", "form": "أغلق" },
-
-    "143": { "cat": "topic", "form": "المخدرات" },
-    "147": { "cat": "topic", "form": "البكتيريا" },
-    "148": { "cat": "topic", "form": "الجراثيم" },
-    "149": { "cat": "topic", "form": "الفيروس" },
-    "150": { "cat": "topic", "form": "انتشار العدوى" },
-    "156": { "cat": "topic", "form": "الوباء" },
-    "157": { "cat": "topic", "form": "المناعة" }
+  "290": {
+   "cat": "greet",
+   "word": "السلام عليكم",
+   "form": "السلام عليكم"
+  },
+  "291": {
+   "cat": "greet",
+   "word": "تفضل",
+   "form": "تفضل"
+  },
+  "293": {
+   "cat": "greet",
+   "word": "شكراً",
+   "form": "شكراً"
+  },
+  "418": {
+   "cat": "greet",
+   "word": "الحمد لله",
+   "form": "الحمد لله"
+  },
+  "192": {
+   "cat": "people",
+   "word": "أسرة",
+   "form": "أسرتي"
+  },
+  "193": {
+   "cat": "people",
+   "word": "جدة",
+   "form": "جدتي"
+  },
+  "194": {
+   "cat": "people",
+   "word": "جد",
+   "form": "جدي"
+  },
+  "195": {
+   "cat": "people",
+   "word": "أب",
+   "form": "أبي"
+  },
+  "196": {
+   "cat": "people",
+   "word": "أم",
+   "form": "أمي"
+  },
+  "197": {
+   "cat": "people",
+   "word": "أخت",
+   "form": "أختي"
+  },
+  "198": {
+   "cat": "people",
+   "word": "أخ",
+   "form": "أخي"
+  },
+  "199": {
+   "cat": "people",
+   "word": "بنت",
+   "form": "البنت"
+  },
+  "200": {
+   "cat": "people",
+   "word": "رضيع",
+   "form": "الرضيع"
+  },
+  "202": {
+   "cat": "people",
+   "word": "رجل",
+   "form": "الرجل"
+  },
+  "203": {
+   "cat": "people",
+   "word": "شاب",
+   "form": "الشاب"
+  },
+  "204": {
+   "cat": "people",
+   "word": "شابة",
+   "form": "الشابة"
+  },
+  "209": {
+   "cat": "people",
+   "word": "عم",
+   "form": "عمي"
+  },
+  "210": {
+   "cat": "people",
+   "word": "عمة",
+   "form": "عمتي"
+  },
+  "211": {
+   "cat": "people",
+   "word": "خال",
+   "form": "خالي"
+  },
+  "212": {
+   "cat": "people",
+   "word": "خالة",
+   "form": "خالتي"
+  },
+  "216": {
+   "cat": "people",
+   "word": "ابن",
+   "form": "ابني"
+  },
+  "217": {
+   "cat": "people",
+   "word": "ابنة",
+   "form": "ابنتي"
+  },
+  "218": {
+   "cat": "people",
+   "word": "ناس",
+   "form": "الناس"
+  },
+  "223": {
+   "cat": "people",
+   "word": "طفل",
+   "form": "الطفل"
+  },
+  "294": {
+   "cat": "people",
+   "word": "صديق",
+   "form": "صديقي"
+  },
+  "292": {
+   "cat": "people",
+   "word": "جار",
+   "form": "جاري"
+  },
+  "295": {
+   "cat": "people",
+   "word": "ضيف",
+   "form": "الضيف"
+  },
+  "497": {
+   "cat": "people",
+   "word": "طبيب",
+   "form": "الطبيب"
+  },
+  "498": {
+   "cat": "people",
+   "word": "ممرضة",
+   "form": "الممرضة"
+  },
+  "491": {
+   "cat": "people",
+   "word": "معلم",
+   "form": "المعلم"
+  },
+  "462": {
+   "cat": "people",
+   "word": "سائق",
+   "form": "السائق"
+  },
+  "494": {
+   "cat": "people",
+   "word": "موظف",
+   "form": "الموظف"
+  },
+  "496": {
+   "cat": "people",
+   "word": "صيدلي",
+   "form": "الصيدلي"
+  },
+  "459": {
+   "cat": "people",
+   "word": "مهندس",
+   "form": "المهندس"
+  },
+  "484": {
+   "cat": "people",
+   "word": "ضابط",
+   "form": "الضابط"
+  },
+  "492": {
+   "cat": "people",
+   "word": "طباخ",
+   "form": "الطباخ"
+  },
+  "500": {
+   "cat": "people",
+   "word": "محامي",
+   "form": "المحامي"
+  },
+  "468": {
+   "cat": "people",
+   "word": "مترجم لغة الإشارة",
+   "form": "مترجم لغة الإشارة"
+  },
+  "171": {
+   "cat": "verb",
+   "word": "يبني",
+   "form": "أبني"
+  },
+  "172": {
+   "cat": "verb",
+   "word": "يكسر",
+   "form": "أكسر"
+  },
+  "173": {
+   "cat": "verb",
+   "word": "يمشي",
+   "form": "أمشي"
+  },
+  "174": {
+   "cat": "verb",
+   "word": "يحب",
+   "form": "أحب"
+  },
+  "175": {
+   "cat": "verb",
+   "word": "يكره",
+   "form": "أكره"
+  },
+  "181": {
+   "cat": "verb",
+   "word": "يفكر",
+   "form": "أفكر"
+  },
+  "182": {
+   "cat": "verb",
+   "word": "يساعد",
+   "form": "أساعد"
+  },
+  "185": {
+   "cat": "verb",
+   "word": "يختار",
+   "form": "أختار"
+  },
+  "186": {
+   "cat": "verb",
+   "word": "ينادي",
+   "form": "أنادي"
+  },
+  "189": {
+   "cat": "verb",
+   "word": "يقف",
+   "form": "أقف"
+  },
+  "190": {
+   "cat": "verb",
+   "word": "يستحم",
+   "form": "أستحم"
+  },
+  "191": {
+   "cat": "verb",
+   "word": "يدخل",
+   "form": "أدخل"
+  },
+  "365": {
+   "cat": "verb",
+   "word": "يصلي",
+   "form": "أصلي"
+  },
+  "256": {
+   "cat": "verb",
+   "word": "يبكي",
+   "form": "أبكي"
+  },
+  "160": {
+   "cat": "verb",
+   "word": "يأكل",
+   "form": "آكل"
+  },
+  "161": {
+   "cat": "verb",
+   "word": "يشرب",
+   "form": "أشرب"
+  },
+  "162": {
+   "cat": "verb",
+   "word": "ينام",
+   "form": "أنام"
+  },
+  "163": {
+   "cat": "verb",
+   "word": "يستيقظ",
+   "form": "أستيقظ"
+  },
+  "164": {
+   "cat": "verb",
+   "word": "يسمع",
+   "form": "أسمع"
+  },
+  "165": {
+   "cat": "verb",
+   "word": "يسكت",
+   "form": "أسكت"
+  },
+  "166": {
+   "cat": "verb",
+   "word": "يشم",
+   "form": "أشم"
+  },
+  "167": {
+   "cat": "verb",
+   "word": "يصعد",
+   "form": "أصعد"
+  },
+  "168": {
+   "cat": "verb",
+   "word": "ينزل",
+   "form": "أنزل"
+  },
+  "169": {
+   "cat": "verb",
+   "word": "يفتح",
+   "form": "أفتح"
+  },
+  "170": {
+   "cat": "verb",
+   "word": "يقفل",
+   "form": "أغلق"
+  },
+  "224": {
+   "cat": "feel",
+   "word": "جميل",
+   "form": "جميل"
+  },
+  "226": {
+   "cat": "feel",
+   "word": "طويل",
+   "form": "طويل"
+  },
+  "227": {
+   "cat": "feel",
+   "word": "قصير",
+   "form": "قصير"
+  },
+  "228": {
+   "cat": "feel",
+   "word": "نحيف",
+   "form": "نحيف"
+  },
+  "230": {
+   "cat": "feel",
+   "word": "غني",
+   "form": "غني"
+  },
+  "231": {
+   "cat": "feel",
+   "word": "فقير",
+   "form": "فقير"
+  },
+  "232": {
+   "cat": "feel",
+   "word": "محبط",
+   "form": "محبط"
+  },
+  "234": {
+   "cat": "feel",
+   "word": "مرتبك",
+   "form": "مرتبك"
+  },
+  "235": {
+   "cat": "feel",
+   "word": "قلق",
+   "form": "قلق"
+  },
+  "236": {
+   "cat": "feel",
+   "word": "مشوش",
+   "form": "مشوش"
+  },
+  "237": {
+   "cat": "feel",
+   "word": "خائف",
+   "form": "خائف"
+  },
+  "238": {
+   "cat": "feel",
+   "word": "سعيد",
+   "form": "سعيد"
+  },
+  "239": {
+   "cat": "feel",
+   "word": "حزين",
+   "form": "حزين"
+  },
+  "240": {
+   "cat": "feel",
+   "word": "شجاع",
+   "form": "شجاع"
+  },
+  "246": {
+   "cat": "feel",
+   "word": "ودود",
+   "form": "ودود"
+  },
+  "247": {
+   "cat": "feel",
+   "word": "كريم",
+   "form": "كريم"
+  },
+  "253": {
+   "cat": "feel",
+   "word": "متواضع",
+   "form": "متواضع"
+  },
+  "255": {
+   "cat": "feel",
+   "word": "متعب",
+   "form": "متعب"
+  },
+  "272": {
+   "cat": "feel",
+   "word": "ذكي",
+   "form": "ذكي"
+  },
+  "134": {
+   "cat": "feel",
+   "word": "مريض",
+   "form": "مريض"
+  },
+  "159": {
+   "cat": "feel",
+   "word": "بخير",
+   "form": "بخير"
+  },
+  "273": {
+   "cat": "direction",
+   "word": "أمام",
+   "form": "أمام"
+  },
+  "274": {
+   "cat": "direction",
+   "word": "بجانب",
+   "form": "بجانب"
+  },
+  "275": {
+   "cat": "direction",
+   "word": "بعيد",
+   "form": "بعيد"
+  },
+  "276": {
+   "cat": "direction",
+   "word": "بين",
+   "form": "بين"
+  },
+  "277": {
+   "cat": "direction",
+   "word": "تحت",
+   "form": "تحت"
+  },
+  "279": {
+   "cat": "direction",
+   "word": "خارج",
+   "form": "خارج"
+  },
+  "280": {
+   "cat": "direction",
+   "word": "خلف",
+   "form": "خلف"
+  },
+  "281": {
+   "cat": "direction",
+   "word": "داخل",
+   "form": "داخل"
+  },
+  "282": {
+   "cat": "direction",
+   "word": "فوق",
+   "form": "فوق"
+  },
+  "283": {
+   "cat": "direction",
+   "word": "قريب",
+   "form": "قريب"
+  },
+  "285": {
+   "cat": "direction",
+   "word": "هنا",
+   "form": "هنا"
+  },
+  "286": {
+   "cat": "direction",
+   "word": "هناك",
+   "form": "هناك"
+  },
+  "287": {
+   "cat": "direction",
+   "word": "يسار",
+   "form": "يسار"
+  },
+  "288": {
+   "cat": "direction",
+   "word": "يمين",
+   "form": "يمين"
+  },
+  "299": {
+   "cat": "thing",
+   "word": "بيت",
+   "form": "البيت"
+  },
+  "302": {
+   "cat": "thing",
+   "word": "باب",
+   "form": "الباب"
+  },
+  "303": {
+   "cat": "thing",
+   "word": "شباك",
+   "form": "الشباك"
+  },
+  "304": {
+   "cat": "thing",
+   "word": "غرفة",
+   "form": "الغرفة"
+  },
+  "306": {
+   "cat": "thing",
+   "word": "سرير",
+   "form": "السرير"
+  },
+  "312": {
+   "cat": "thing",
+   "word": "مطبخ",
+   "form": "المطبخ"
+  },
+  "315": {
+   "cat": "thing",
+   "word": "صحن",
+   "form": "الصحن"
+  },
+  "316": {
+   "cat": "thing",
+   "word": "سكين",
+   "form": "السكين"
+  },
+  "318": {
+   "cat": "thing",
+   "word": "ملعقة",
+   "form": "الملعقة"
+  },
+  "321": {
+   "cat": "thing",
+   "word": "كأس",
+   "form": "الكأس"
+  },
+  "325": {
+   "cat": "thing",
+   "word": "طاولة",
+   "form": "الطاولة"
+  },
+  "327": {
+   "cat": "thing",
+   "word": "حمام",
+   "form": "الحمام"
+  },
+  "328": {
+   "cat": "thing",
+   "word": "كرسي",
+   "form": "الكرسي"
+  },
+  "330": {
+   "cat": "thing",
+   "word": "منشفة",
+   "form": "المنشفة"
+  },
+  "336": {
+   "cat": "thing",
+   "word": "تلفزيون",
+   "form": "التلفزيون"
+  },
+  "341": {
+   "cat": "thing",
+   "word": "هاتف",
+   "form": "الهاتف"
+  },
+  "346": {
+   "cat": "thing",
+   "word": "مفتاح",
+   "form": "المفتاح"
+  },
+  "347": {
+   "cat": "thing",
+   "word": "مروحة",
+   "form": "المروحة"
+  },
+  "349": {
+   "cat": "thing",
+   "word": "كهرباء",
+   "form": "الكهرباء"
+  },
+  "350": {
+   "cat": "thing",
+   "word": "مكيف",
+   "form": "المكيف"
+  },
+  "353": {
+   "cat": "thing",
+   "word": "حقيبة سفر",
+   "form": "حقيبة السفر"
+  },
+  "298": {
+   "cat": "thing",
+   "word": "هدية",
+   "form": "هدية"
+  },
+  "221": {
+   "cat": "thing",
+   "word": "حفلة",
+   "form": "الحفلة"
+  },
+  "206": {
+   "cat": "thing",
+   "word": "زواج",
+   "form": "الزواج"
+  },
+  "220": {
+   "cat": "thing",
+   "word": "خطوبة",
+   "form": "الخطوبة"
+  },
+  "222": {
+   "cat": "thing",
+   "word": "وفاة",
+   "form": "الوفاة"
+  },
+  "367": {
+   "cat": "thing",
+   "word": "الصوم",
+   "form": "الصوم"
+  },
+  "399": {
+   "cat": "thing",
+   "word": "عيد",
+   "form": "العيد"
+  },
+  "393": {
+   "cat": "place",
+   "word": "مسجد",
+   "form": "المسجد"
+  },
+  "1": {
+   "cat": "number",
+   "word": "0",
+   "form": "0"
+  },
+  "2": {
+   "cat": "number",
+   "word": "1",
+   "form": "1"
+  },
+  "3": {
+   "cat": "number",
+   "word": "2",
+   "form": "2"
+  },
+  "4": {
+   "cat": "number",
+   "word": "3",
+   "form": "3"
+  },
+  "5": {
+   "cat": "number",
+   "word": "4",
+   "form": "4"
+  },
+  "6": {
+   "cat": "number",
+   "word": "5",
+   "form": "5"
+  },
+  "7": {
+   "cat": "number",
+   "word": "6",
+   "form": "6"
+  },
+  "8": {
+   "cat": "number",
+   "word": "7",
+   "form": "7"
+  },
+  "9": {
+   "cat": "number",
+   "word": "8",
+   "form": "8"
+  },
+  "10": {
+   "cat": "number",
+   "word": "9",
+   "form": "9"
+  },
+  "11": {
+   "cat": "number",
+   "word": "10",
+   "form": "10"
+  },
+  "32": {
+   "cat": "letter",
+   "word": "ا",
+   "form": "ا"
+  },
+  "33": {
+   "cat": "letter",
+   "word": "ب",
+   "form": "ب"
+  },
+  "34": {
+   "cat": "letter",
+   "word": "ت",
+   "form": "ت"
+  },
+  "35": {
+   "cat": "letter",
+   "word": "ث",
+   "form": "ث"
+  },
+  "36": {
+   "cat": "letter",
+   "word": "ج",
+   "form": "ج"
+  },
+  "37": {
+   "cat": "letter",
+   "word": "ح",
+   "form": "ح"
+  },
+  "38": {
+   "cat": "letter",
+   "word": "خ",
+   "form": "خ"
+  },
+  "39": {
+   "cat": "letter",
+   "word": "د",
+   "form": "د"
+  },
+  "40": {
+   "cat": "letter",
+   "word": "ذ",
+   "form": "ذ"
+  },
+  "41": {
+   "cat": "letter",
+   "word": "ر",
+   "form": "ر"
+  },
+  "42": {
+   "cat": "letter",
+   "word": "ز",
+   "form": "ز"
+  },
+  "43": {
+   "cat": "letter",
+   "word": "س",
+   "form": "س"
+  },
+  "44": {
+   "cat": "letter",
+   "word": "ش",
+   "form": "ش"
+  },
+  "45": {
+   "cat": "letter",
+   "word": "ص",
+   "form": "ص"
+  },
+  "46": {
+   "cat": "letter",
+   "word": "ض",
+   "form": "ض"
+  },
+  "47": {
+   "cat": "letter",
+   "word": "ط",
+   "form": "ط"
+  },
+  "48": {
+   "cat": "letter",
+   "word": "ظ",
+   "form": "ظ"
+  },
+  "49": {
+   "cat": "letter",
+   "word": "ع",
+   "form": "ع"
+  },
+  "50": {
+   "cat": "letter",
+   "word": "غ",
+   "form": "غ"
+  },
+  "51": {
+   "cat": "letter",
+   "word": "ف",
+   "form": "ف"
+  },
+  "52": {
+   "cat": "letter",
+   "word": "ق",
+   "form": "ق"
+  },
+  "53": {
+   "cat": "letter",
+   "word": "ك",
+   "form": "ك"
+  },
+  "54": {
+   "cat": "letter",
+   "word": "ل",
+   "form": "ل"
+  },
+  "55": {
+   "cat": "letter",
+   "word": "م",
+   "form": "م"
+  },
+  "56": {
+   "cat": "letter",
+   "word": "ن",
+   "form": "ن"
+  },
+  "57": {
+   "cat": "letter",
+   "word": "ه",
+   "form": "ه"
+  },
+  "58": {
+   "cat": "letter",
+   "word": "و",
+   "form": "و"
+  },
+  "59": {
+   "cat": "letter",
+   "word": "ي",
+   "form": "ي"
+  },
+  "60": {
+   "cat": "letter",
+   "word": "ة",
+   "form": "ة"
+  },
+  "61": {
+   "cat": "letter",
+   "word": "أ",
+   "form": "أ"
+  },
+  "62": {
+   "cat": "letter",
+   "word": "ؤ",
+   "form": "ؤ"
+  },
+  "63": {
+   "cat": "letter",
+   "word": "ئ",
+   "form": "ئ"
+  },
+  "64": {
+   "cat": "letter",
+   "word": "ئ",
+   "form": "ئ"
+  },
+  "65": {
+   "cat": "letter",
+   "word": "ء",
+   "form": "ء"
+  },
+  "66": {
+   "cat": "letter",
+   "word": "إ",
+   "form": "إ"
+  },
+  "67": {
+   "cat": "letter",
+   "word": "آ",
+   "form": "آ"
+  },
+  "68": {
+   "cat": "letter",
+   "word": "ى",
+   "form": "ى"
+  },
+  "69": {
+   "cat": "letter",
+   "word": "لا",
+   "form": "لا"
+  },
+  "70": {
+   "cat": "letter",
+   "word": "ال",
+   "form": "ال"
+  },
+  "71": {
+   "cat": "body",
+   "word": "هيكل عظمي",
+   "form": "الهيكل العظمي"
+  },
+  "72": {
+   "cat": "body",
+   "word": "جمجمة",
+   "form": "الجمجمة"
+  },
+  "73": {
+   "cat": "body",
+   "word": "عمود فقري",
+   "form": "العمود الفقري"
+  },
+  "74": {
+   "cat": "body",
+   "word": "قفص صدري",
+   "form": "القفص الصدري"
+  },
+  "75": {
+   "cat": "body",
+   "word": "جهاز تنفسي",
+   "form": "الجهاز التنفسي"
+  },
+  "76": {
+   "cat": "body",
+   "word": "قصبة هوائية",
+   "form": "القصبة الهوائية"
+  },
+  "77": {
+   "cat": "body",
+   "word": "رئتان",
+   "form": "الرئتين"
+  },
+  "78": {
+   "cat": "body",
+   "word": "شهيق وزفير",
+   "form": "التنفس"
+  },
+  "79": {
+   "cat": "body",
+   "word": "جهاز هضمي",
+   "form": "الجهاز الهضمي"
+  },
+  "80": {
+   "cat": "body",
+   "word": "وجه",
+   "form": "الوجه"
+  },
+  "81": {
+   "cat": "body",
+   "word": "بلعوم",
+   "form": "البلعوم"
+  },
+  "82": {
+   "cat": "body",
+   "word": "كبد",
+   "form": "الكبد"
+  },
+  "83": {
+   "cat": "body",
+   "word": "البنكرياس",
+   "form": "البنكرياس"
+  },
+  "84": {
+   "cat": "body",
+   "word": "الأمعاء الدقيقة",
+   "form": "الأمعاء الدقيقة"
+  },
+  "85": {
+   "cat": "body",
+   "word": "الأمعاء الغليظة",
+   "form": "الأمعاء الغليظة"
+  },
+  "86": {
+   "cat": "body",
+   "word": "الزائدة الدودية",
+   "form": "الزائدة الدودية"
+  },
+  "87": {
+   "cat": "body",
+   "word": "جهاز عصبي",
+   "form": "الجهاز العصبي"
+  },
+  "88": {
+   "cat": "body",
+   "word": "قلب",
+   "form": "القلب"
+  },
+  "89": {
+   "cat": "body",
+   "word": "حواس خمس",
+   "form": "الحواس الخمس"
+  },
+  "90": {
+   "cat": "body",
+   "word": "عضلة",
+   "form": "العضلات"
+  },
+  "91": {
+   "cat": "body",
+   "word": "أنسجة",
+   "form": "الأنسجة"
+  },
+  "107": {
+   "cat": "body",
+   "word": "نبض القلب",
+   "form": "نبض القلب"
+  },
+  "129": {
+   "cat": "body",
+   "word": "ضغط الدم",
+   "form": "ضغط الدم"
+  },
+  "158": {
+   "cat": "body",
+   "word": "عصب",
+   "form": "الأعصاب"
+  },
+  "94": {
+   "cat": "symptom",
+   "word": "جرح نازف",
+   "form": "جرح نازف",
+   "local": true
+  },
+  "95": {
+   "cat": "symptom",
+   "word": "حروق",
+   "form": "حروق",
+   "local": true
+  },
+  "111": {
+   "cat": "symptom",
+   "word": "التهاب",
+   "form": "التهاب",
+   "local": true
+  },
+  "112": {
+   "cat": "symptom",
+   "word": "تورم",
+   "form": "تورم",
+   "local": true
+  },
+  "113": {
+   "cat": "symptom",
+   "word": "زكام",
+   "form": "زكام"
+  },
+  "114": {
+   "cat": "symptom",
+   "word": "عدوى",
+   "form": "عدوى"
+  },
+  "115": {
+   "cat": "symptom",
+   "word": "صداع",
+   "form": "صداع"
+  },
+  "116": {
+   "cat": "symptom",
+   "word": "ألم",
+   "form": "ألم",
+   "local": true
+  },
+  "117": {
+   "cat": "symptom",
+   "word": "حمى",
+   "form": "حمى"
+  },
+  "118": {
+   "cat": "symptom",
+   "word": "إسهال",
+   "form": "إسهال"
+  },
+  "119": {
+   "cat": "symptom",
+   "word": "إمساك",
+   "form": "إمساك"
+  },
+  "120": {
+   "cat": "symptom",
+   "word": "مغص",
+   "form": "مغص"
+  },
+  "125": {
+   "cat": "symptom",
+   "word": "تساقط الشعر",
+   "form": "تساقط الشعر"
+  },
+  "130": {
+   "cat": "symptom",
+   "word": "حساسية",
+   "form": "حساسية"
+  },
+  "131": {
+   "cat": "symptom",
+   "word": "حكة",
+   "form": "حكة",
+   "local": true
+  },
+  "121": {
+   "cat": "symptom",
+   "word": "السكري",
+   "form": "مرض السكري"
+  },
+  "122": {
+   "cat": "symptom",
+   "word": "أزمة قلبية",
+   "form": "أزمة قلبية"
+  },
+  "123": {
+   "cat": "symptom",
+   "word": "سرطان",
+   "form": "سرطان"
+  },
+  "126": {
+   "cat": "symptom",
+   "word": "سكتة قلبية",
+   "form": "سكتة قلبية"
+  },
+  "127": {
+   "cat": "symptom",
+   "word": "شلل نصفي",
+   "form": "شلل نصفي"
+  },
+  "128": {
+   "cat": "symptom",
+   "word": "شلل دماغي",
+   "form": "شلل دماغي"
+  },
+  "145": {
+   "cat": "symptom",
+   "word": "توحد",
+   "form": "توحد"
+  },
+  "146": {
+   "cat": "symptom",
+   "word": "متلازمة داون",
+   "form": "متلازمة داون"
+  },
+  "151": {
+   "cat": "symptom",
+   "word": "إعاقة",
+   "form": "إعاقة"
+  },
+  "152": {
+   "cat": "symptom",
+   "word": "إعاقة ذهنية",
+   "form": "إعاقة ذهنية"
+  },
+  "153": {
+   "cat": "symptom",
+   "word": "اعاقة جسدية",
+   "form": "إعاقة جسدية"
+  },
+  "154": {
+   "cat": "symptom",
+   "word": "اعاقة بصرية",
+   "form": "إعاقة بصرية"
+  },
+  "155": {
+   "cat": "symptom",
+   "word": "إعاقة سمعية",
+   "form": "إعاقة سمعية"
+  },
+  "93": {
+   "cat": "need",
+   "word": "إسعافات أولية",
+   "form": "إسعافات أولية"
+  },
+  "96": {
+   "cat": "need",
+   "word": "مخدر",
+   "form": "مخدر"
+  },
+  "97": {
+   "cat": "need",
+   "word": "عملية جراحية",
+   "form": "عملية جراحية"
+  },
+  "98": {
+   "cat": "need",
+   "word": "شاش",
+   "form": "شاش"
+  },
+  "99": {
+   "cat": "need",
+   "word": "شريط لاصق",
+   "form": "شريط لاصق"
+  },
+  "101": {
+   "cat": "need",
+   "word": "تحليل دم",
+   "form": "تحليل دم"
+  },
+  "102": {
+   "cat": "need",
+   "word": "فحص سريري",
+   "form": "فحص سريري"
+  },
+  "103": {
+   "cat": "need",
+   "word": "فحص النظر",
+   "form": "فحص النظر"
+  },
+  "104": {
+   "cat": "need",
+   "word": "ميزان حرارة",
+   "form": "ميزان حرارة"
+  },
+  "105": {
+   "cat": "need",
+   "word": "سماعة أذن",
+   "form": "سماعة أذن"
+  },
+  "106": {
+   "cat": "need",
+   "word": "جهاز قياس الضغط",
+   "form": "جهاز قياس الضغط"
+  },
+  "108": {
+   "cat": "need",
+   "word": "تحليل طبي",
+   "form": "تحليل طبي"
+  },
+  "110": {
+   "cat": "need",
+   "word": "صورة اشعة",
+   "form": "صورة أشعة"
+  },
+  "132": {
+   "cat": "need",
+   "word": "دواء",
+   "form": "دواء"
+  },
+  "135": {
+   "cat": "need",
+   "word": "كبسولة",
+   "form": "كبسولة"
+  },
+  "136": {
+   "cat": "need",
+   "word": "دواء شراب",
+   "form": "دواء شراب"
+  },
+  "137": {
+   "cat": "need",
+   "word": "مرهم",
+   "form": "مرهم"
+  },
+  "138": {
+   "cat": "need",
+   "word": "قطارة",
+   "form": "قطارة"
+  },
+  "139": {
+   "cat": "need",
+   "word": "أخذ إبرة",
+   "form": "إبرة"
+  },
+  "140": {
+   "cat": "need",
+   "word": "تلقيح",
+   "form": "تلقيح"
+  },
+  "141": {
+   "cat": "need",
+   "word": "تطعيم",
+   "form": "تطعيم"
+  },
+  "142": {
+   "cat": "need",
+   "word": "أشعة ليزر",
+   "form": "أشعة ليزر"
+  },
+  "92": {
+   "cat": "place",
+   "word": "مستشفى",
+   "form": "المستشفى"
+  },
+  "100": {
+   "cat": "place",
+   "word": "صيدلية",
+   "form": "الصيدلية"
+  },
+  "109": {
+   "cat": "place",
+   "word": "معمل التحاليل",
+   "form": "المختبر"
+  },
+  "147": {
+   "cat": "topic",
+   "word": "بكتريا",
+   "form": "البكتيريا"
+  },
+  "148": {
+   "cat": "topic",
+   "word": "جرثومة",
+   "form": "الجراثيم"
+  },
+  "149": {
+   "cat": "topic",
+   "word": "فيروس",
+   "form": "الفيروس"
+  },
+  "150": {
+   "cat": "topic",
+   "word": "إنتشار",
+   "form": "انتشار العدوى"
+  },
+  "156": {
+   "cat": "topic",
+   "word": "وباء",
+   "form": "الوباء"
+  },
+  "157": {
+   "cat": "topic",
+   "word": "مناعة",
+   "form": "المناعة"
   }
+ }
 }

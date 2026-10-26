@@ -16,7 +16,7 @@ import numpy as np
 import onnxruntime as ort
 
 from features import LHAND_SLICE, POSE_SLICE, RHAND_SLICE
-from train import DATA, FIRST_SIGN, SIGNERS, resample, trim
+from train import CLASS_OF, DATA, SIGNERS, resample, trim
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT.parent / 'web'
@@ -27,13 +27,13 @@ SCALE = 100  # one shoulder width = 100 units
 
 
 def clips():
-    """Yields (sign_id, signer, sequence) from the raw-video test splits."""
-    for signer in SIGNERS:
-        d = np.load(DATA / f'karsl100_{signer}_test.npz')
+    """Yields (sign_id, source, sequence) from the raw-video test splits."""
+    for path in sorted(DATA.glob('karsl*_*_test.npz')):
+        d = np.load(path)
         frames = d['frames'].astype(np.float32)
         offsets = np.concatenate([[0], np.cumsum(d['lengths'])])
         for i, sign in enumerate(d['sign_id']):
-            yield int(sign), signer, trim(frames[offsets[i]:offsets[i + 1]])
+            yield int(sign), path.stem, trim(frames[offsets[i]:offsets[i + 1]])
 
 
 def fill_gaps(hand):
@@ -73,7 +73,9 @@ def main():
         if len(seq) < 8:
             continue
         hands = (seq[:, RHAND_SLICE.start] != 0).mean()
-        prob = session.run(None, {'frames': resample(seq)[None]})[0][0][sign - FIRST_SIGN]
+        if sign not in CLASS_OF:
+            continue
+        prob = session.run(None, {'frames': resample(seq)[None]})[0][0][CLASS_OF[sign]]
         score = prob + hands
         if score > best.get(sign, (-1,))[0]:
             best[sign] = (score, seq)

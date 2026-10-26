@@ -24,8 +24,21 @@ DATA = ROOT / 'data'
 OUT = ROOT.parent / 'web/public/model'
 SIGNERS = ['01', '02', '03']
 SEQ_LEN = 32
-FIRST_SIGN = 71
-N_CLASSES = 100
+LEXICON = ROOT.parent / 'web/src/lexicon.json'
+
+
+def class_ids():
+    """Model classes: lexicon signs that have extracted data, sorted by id."""
+    wanted = {int(i) for i in json.loads(LEXICON.read_text())['signs']}
+    have = set()
+    for path in DATA.glob('karsl*_*_*.npz'):
+        have |= set(np.load(path)['sign_id'].tolist())
+    return sorted(wanted & have)
+
+
+CLASS_IDS = class_ids()
+CLASS_OF = {sign: i for i, sign in enumerate(CLASS_IDS)}
+N_CLASSES = len(CLASS_IDS)
 
 torch.set_num_threads(4)
 
@@ -35,17 +48,14 @@ torch.set_num_threads(4)
 def load(signer):
     """Returns (sequences, labels) for one signer, train and test splits."""
     seqs, labels = [], []
-    for split in ('train', 'test'):
-        path = DATA / f'karsl100_{signer}_{split}.npz'
-        if not path.exists():
-            continue
+    for path in sorted(DATA.glob(f'karsl*_{signer}_*.npz')):
         d = np.load(path)
         frames, offsets = d['frames'], np.concatenate([[0], np.cumsum(d['lengths'])])
         for i, sign in enumerate(d['sign_id']):
             seq = trim(frames[offsets[i]:offsets[i + 1]].astype(np.float32))
-            if len(seq) >= 4:
+            if len(seq) >= 4 and int(sign) in CLASS_OF:
                 seqs.append(seq)
-                labels.append(int(sign) - FIRST_SIGN)
+                labels.append(CLASS_OF[int(sign)])
     return seqs, labels
 
 
@@ -314,7 +324,10 @@ def export(net):
         input_names=['frames'], output_names=['probs'],
         opset_version=17, dynamo=False,
     )
-    print(f'exported {OUT / "sign.onnx"}')
+    lexicon = json.loads(LEXICON.read_text())['signs']
+    labels = [{'id': i, 'word': lexicon[str(i)]['word']} for i in CLASS_IDS]
+    (OUT / 'labels.json').write_text(json.dumps(labels, ensure_ascii=False, indent=1))
+    print(f'exported {OUT / "sign.onnx"} with {N_CLASSES} classes')
 
 
 def final():

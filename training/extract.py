@@ -1,8 +1,9 @@
 """Extracts landmark sequences from KArSL videos.
 
-Downloads each signer's KArSL-100 archive, runs MediaPipe Holistic (the same
-pinned model the browser uses) on every second frame, and saves one compact
-.npz per signer and split. Archives are deleted after use, so peak disk use
+Downloads each KArSL archive in JOBS, keeps only the signs in the app's
+vocabulary (web/src/lexicon.json), runs MediaPipe Holistic (the same pinned
+model the browser uses) on every second frame, and saves one compact .npz
+per archive. Archives are deleted after use, so peak disk use
 stays around one archive.
 
 Raw 1080p videos are preferred. When Drive refuses one (daily quota), the
@@ -10,11 +11,12 @@ dataset's RGB-frames version of the same clips is used instead: 256x256
 square crops around the signer, letterboxed into a 16:9 frame so landmark
 coordinates have the same geometry as a phone camera's.
 
-    python extract.py              # all signers and splits
-    python extract.py 01 train     # one archive
-    MAX_PER_SIGN=24 python extract.py   # cap repetitions per sign
+    python extract.py                       # every archive in JOBS
+    python extract.py karsl171_01_test      # one archive
+    MAX_PER_SIGN=8 python extract.py        # cap repetitions per sign
 """
 
+import json
 import os
 import re
 import shutil
@@ -34,32 +36,44 @@ DATA = ROOT / 'data'
 WORK = Path(os.environ.get('KARSL_WORK', '/tmp/karsl-work'))
 MODEL = ROOT.parent / 'web/public/mediapipe/holistic_landmarker.task'
 
-# Google Drive file IDs of the KArSL-100 raw videos (signs 0071-0170), from
-# https://hamzah-luqman.github.io/KArSL/
-ARCHIVES = {
-    ('01', 'test'): '1gFWluVR7dDBrfrAr8TwLuHzyrgR5dMPG',
-    ('02', 'test'): '114aZjqlTH-YUulw_IX68encKC2PVHcYp',
-    ('03', 'test'): '1pTcRll-lraIoj0nfdMB_OX45cPm54N-K',
-    ('01', 'train'): '1vGVCk1OTR5ZAQ_TYMjc3KLPyKddK8tGC',
-    ('02', 'train'): '1CQnH4mWgS6JWTgWD3d_jgSHvUwdN8_oi',
-    ('03', 'train'): '1DG0rZXwoROBd5Pl-3dqkd7BvsCiLBHlZ',
+# Google Drive file IDs from https://hamzah-luqman.github.io/KArSL/. Each job
+# lists its archives in order of preference: raw 1080p video first, then the
+# RGB-frame versions of the same clips (separate files, separate quota).
+# Raw archives are per range; the KArSL-190/502 frame sets bundle ranges.
+JOBS = {
+    # KArSL-100 (health, signs 0071-0170)
+    'karsl100_01_test': ['1gFWluVR7dDBrfrAr8TwLuHzyrgR5dMPG', '1-ZAaNXNalBTs1SHLMza-tEYWU5YmLm3P'],
+    'karsl100_02_test': ['114aZjqlTH-YUulw_IX68encKC2PVHcYp', '1LlwTOQlbd6nA7csLGZ82YnPFf2AqzbWF'],
+    'karsl100_03_test': ['1pTcRll-lraIoj0nfdMB_OX45cPm54N-K', '1N_3RrGlp3czhRPIvn1Mumn-a85DKdpCh'],
+    'karsl100_01_train': ['1vGVCk1OTR5ZAQ_TYMjc3KLPyKddK8tGC', '1UquUYU7kPQXBcNUnwSF000z-5pEvFP1j'],
+    'karsl100_02_train': ['1CQnH4mWgS6JWTgWD3d_jgSHvUwdN8_oi', '1UnrCZxdOim2M5Dcbe-5TAU04iCuobWFr'],
+    'karsl100_03_train': ['1DG0rZXwoROBd5Pl-3dqkd7BvsCiLBHlZ', '1PmgG3vu1a2rfxE_NAwuMwFoXflQxQYnL',
+                          '1c_bN373Yl7wB011gSZFYXbnSZyrMxndD', '1PRYsJVKqbK5Um0H52QX5ikhkVQlyTO4C'],
+    # Numbers and letters (0001-0070)
+    'karsl001_01_test': ['1WGmnMWPx0cCpoaAhfJyuEVa4jyLYmQQq', '12JVwwcbO8QuO-QCYF3xnzP6ZreXCTtlq'],
+    'karsl001_02_test': ['1o8FfiIjvlbq7msw_Uga39zCX29OvMQxk', '1pkwY5Adz9zBPz0Xy0sqEB1KOiiSMxOKE'],
+    'karsl001_03_test': ['1InT6ZHjRoo3Fkoru6Yy6gL8uToGsp_Nb', '1Akfg6GkmWF9m-gCIThRg86Lkz_az4UoY'],
+    'karsl001_01_train': ['13Kc0X8elaba7CiSPAj71CSBqYzRCDI5L', '1EWQ2J86AyqKgDKgS2veyKNCGmTauo70s'],
+    'karsl001_02_train': ['1BNNNDa0Zzt2ETAziLLZGswKqaW-p_Blm', '1_H2X8MSJxuSRkyVz0KHiPrqFieII6iHw'],
+    'karsl001_03_train': ['1UHbneFIjmSR0Em19J3Exh3vGLmFquURX', '1_ncdXY6nmdJZJX5C2vMsHuTljcVbl2Sa'],
+    # Everyday words (0171-0502): raw test per range; train from the frame set
+    'karsl171_01_test': ['1Iz3j0wlhuo1_j9WeCwGsN01L64TI_JYo', '1vWB8d3yHTpbHcomJzLS2rZ2VxJwp5aiN'],
+    'karsl171_02_test': ['14GAOAMOdIhVzQHc0slooy5ZiRj0ZxrFH', '1XGcwUptYIdIRyR0oVW0XAW18MxF-jQ01'],
+    'karsl171_03_test': ['1ujZpg8aOye7UrVhPEkNpLBsCfWzW0ps9', '1rmVPQJ82FX55Uwtdww3zrqoYjK3fdSxL'],
+    'karsl191_01_test': ['12LcY-_yCygQqqSQ8ec4JlAjwjQRTSVjj'],
+    'karsl191_02_test': ['1wwOVdz6EDt6nBGFiSELts_symX4LFttK'],
+    'karsl191_03_test': ['1K6XA3285zDlRlKJNxoS4Ls32ljyNEGgr'],
+    'karsl301_01_test': ['1l1SAkkrlMsIftfIbXk1V3i6THGg76bVi'],
+    'karsl301_02_test': ['183CbDt6zbxlMRCtb7igeohRzq5PVmOET'],
+    'karsl301_03_test': ['1txJ68QU02hNZmPFabBRa3elfPryIsg5a'],
+    'karsl171_01_train': ['1HoDeKrngVCX8iyYF7sYWO2AzbElOKsA-'],
+    'karsl171_02_train': ['1SHuztARtDoc7P0xaJ0kyfghMmv9-jOa0'],
+    'karsl171_03_train': ['1e6YprnDf9qw9-9A0i91kFaoG8CiR-Qxj'],
 }
 
-# Same clips as RGB frames (separate Drive files, separate quota). The
-# KArSL-190 and KArSL-502 frame sets carry the same 0071-0170 archive under
-# their own IDs, so they serve as further fallbacks.
-FRAME_ARCHIVES = {
-    ('01', 'test'): ['1-ZAaNXNalBTs1SHLMza-tEYWU5YmLm3P'],
-    ('02', 'test'): ['1LlwTOQlbd6nA7csLGZ82YnPFf2AqzbWF'],
-    ('03', 'test'): ['1N_3RrGlp3czhRPIvn1Mumn-a85DKdpCh'],
-    ('01', 'train'): ['1UquUYU7kPQXBcNUnwSF000z-5pEvFP1j'],
-    ('02', 'train'): ['1UnrCZxdOim2M5Dcbe-5TAU04iCuobWFr'],
-    ('03', 'train'): [
-        '1PmgG3vu1a2rfxE_NAwuMwFoXflQxQYnL',
-        '1c_bN373Yl7wB011gSZFYXbnSZyrMxndD',  # KArSL-190
-        '1PRYsJVKqbK5Um0H52QX5ikhkVQlyTO4C',  # KArSL-502
-    ],
-}
+# Only signs in the app's vocabulary are extracted from each archive.
+LEXICON = ROOT.parent / 'web/src/lexicon.json'
+WANTED = sorted(int(i) for i in json.loads(LEXICON.read_text())['signs'])
 MAX_PER_SIGN = int(os.environ.get('MAX_PER_SIGN', '0'))
 
 # KArSL records at 30 fps; we keep 15 fps, close to what phones manage live.
@@ -75,7 +89,10 @@ def download(file_id, dest):
     usercontent endpoint with the page's confirm token still serves them.
     """
     url = f'https://drive.usercontent.google.com/download?id={file_id}&export=download'
-    page = subprocess.run(['curl', '-sL', url], capture_output=True, text=True, check=True).stdout
+    # Only the first bytes: either the warning page, or the file itself when
+    # Drive serves it without one.
+    page = subprocess.run(['curl', '-sL', '-r', '0-65535', url], capture_output=True, check=True).stdout
+    page = page.decode('utf-8', errors='ignore')
     match = re.search(r'name="uuid" value="([^"]+)"', page)
     if match:
         url += f'&confirm=t&uuid={match.group(1)}'
@@ -146,38 +163,44 @@ def clips(work):
     return items
 
 
-def run(signer, split):
-    out = DATA / f'karsl100_{signer}_{split}.npz'
+def run(name):
+    out = DATA / f'{name}.npz'
     if out.exists():
         print(f'skip {out.name}')
         return
-    work = WORK / f'{signer}_{split}'
-    archive = WORK / f'{signer}_{split}.7z'
+    work = WORK / name
+    archive = WORK / f'{name}.7z'
     WORK.mkdir(parents=True, exist_ok=True)
     if not work.exists():
         if not archive.exists():
-            try:
-                download(ARCHIVES[(signer, split)], archive)
-            except QuotaError:
-                print(f'{signer}/{split}: raw videos refused, using RGB frames', flush=True)
-                for i, file_id in enumerate(FRAME_ARCHIVES[(signer, split)]):
-                    try:
-                        download(file_id, archive)
-                        break
-                    except QuotaError:
-                        if i == len(FRAME_ARCHIVES[(signer, split)]) - 1:
-                            raise
-        subprocess.run(['7z', 'x', '-y', f'-o{work}', str(archive)], check=True, stdout=subprocess.DEVNULL)
+            ids = JOBS[name]
+            for i, file_id in enumerate(ids):
+                try:
+                    download(file_id, archive)
+                    break
+                except QuotaError:
+                    print(f'{name}: archive {i + 1}/{len(ids)} refused by Drive', flush=True)
+                    if i == len(ids) - 1:
+                        raise
+        # Extract only the wanted signs' folders.
+        patterns = [f'-ir!{i:04d}/*' for i in WANTED]
+        subprocess.run(['7z', 'x', '-y', f'-o{work}', str(archive), *patterns],
+                       check=True, stdout=subprocess.DEVNULL)
         archive.unlink()
 
-    videos = clips(work)
+    videos = [v for v in clips(work) if v.parent.name.isdigit() and int(v.parent.name) in WANTED
+              or v.parent.parent.name.isdigit() and int(v.parent.parent.name) in WANTED]
+    if not videos:
+        print(f'{name}: no wanted signs in this archive', flush=True)
+        shutil.rmtree(work)
+        return
     t = time.time()
     with Pool(os.cpu_count()) as pool:
         results = []
         for n, r in enumerate(pool.imap_unordered(extract_video, videos, chunksize=4), 1):
             results.append(r)
             if n % 200 == 0:
-                print(f'{signer}/{split}: {n}/{len(videos)} ({time.time() - t:.0f}s)', flush=True)
+                print(f'{name}: {n}/{len(videos)} ({time.time() - t:.0f}s)', flush=True)
     results.sort(key=lambda r: (r[0], r[1]))
 
     DATA.mkdir(exist_ok=True)
@@ -189,22 +212,22 @@ def run(signer, split):
         frames=np.concatenate([r[2] for r in results]),
     )
     shutil.rmtree(work)
-    print(f'wrote {out.name}: {len(results)} videos in {time.time() - t:.0f}s', flush=True)
+    print(f'wrote {out.name}: {len(results)} clips in {time.time() - t:.0f}s', flush=True)
 
 
 if __name__ == '__main__':
-    keys = [tuple(sys.argv[1:3])] if len(sys.argv) >= 3 else list(ARCHIVES)
+    names = sys.argv[1:] or list(JOBS)
     # Archives Drive refuses (quota) are retried once after the others.
     for attempt in range(2):
         refused = []
-        for signer, split in keys:
+        for name in names:
             try:
-                run(signer, split)
+                run(name)
             except QuotaError:
-                print(f'quota: {signer}/{split} refused by Drive, retrying later', flush=True)
-                refused.append((signer, split))
+                print(f'quota: {name} refused by Drive, retrying later', flush=True)
+                refused.append(name)
         if not refused:
             break
-        keys = refused
+        names = refused
     if refused:
         sys.exit(f'still refused: {refused}; run again later (Drive quotas reset within 24h)')

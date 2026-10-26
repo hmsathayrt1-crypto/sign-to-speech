@@ -1,7 +1,7 @@
 """Pre-generates the app's Arabic voice clips with Piper (runs offline).
 
-Every piece the sentence builder can say (web/src/lexicon.json templates and
-forms, plus each sign's display word) becomes one small MP3 in
+Every piece the sentence builder can say (web/src/lexicon.json templates,
+forms and display words) becomes one small MP3 in
 web/public/voice/, listed in index.json. The browser plays them in sequence
 when the device has no Arabic voice of its own, so speech never needs a
 server.
@@ -26,10 +26,9 @@ OUT = WEB / 'public/voice'
 
 def units():
     lexicon = json.loads((WEB / 'src/lexicon.json').read_text())
-    labels = json.loads((WEB / 'public/model/labels.json').read_text())
     texts = set(lexicon['templates'].values())
     texts |= {s['form'] for s in lexicon['signs'].values()}
-    texts |= {l['word'] for l in labels}
+    texts |= {s['word'] for s in lexicon['signs'].values()}
     return sorted(texts)
 
 

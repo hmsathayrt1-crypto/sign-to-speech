@@ -6,15 +6,22 @@ import lexicon from './lexicon.json' with { type: 'json' };
 import { buildSentence } from './sentence.js';
 import { bounds, drawFrame, frames } from './skeleton.js';
 
+// Everyday first, health last.
 const CATEGORIES = [
   ['all', 'الكل'],
+  ['greet', 'تحيات'],
+  ['feel', 'مشاعر وحال'],
+  ['verb', 'أفعال'],
+  ['people', 'العائلة والناس'],
+  ['thing', 'البيت والأشياء'],
+  ['direction', 'اتجاهات'],
+  ['place', 'أماكن'],
+  ['number', 'أرقام'],
+  ['letter', 'الحروف'],
   ['symptom', 'أعراض وأمراض'],
   ['body', 'الجسم'],
   ['need', 'علاج وفحوص'],
-  ['place', 'أماكن'],
-  ['state', 'الحال'],
-  ['verb', 'أفعال'],
-  ['topic', 'مواضيع'],
+  ['topic', 'مواضيع صحية'],
 ];
 const CAT_NAME = Object.fromEntries(CATEGORIES);
 const HOLD_FRAMES = 8; // pause on the last frame before looping
@@ -46,15 +53,16 @@ export function setupGuide(actions) {
       fetch('/guide/signs.json').then((r) => r.json()),
       fetch('/model/labels.json').then((r) => r.json()),
     ]);
-    renderCategories();
     renderGrid();
+    renderCategories();
   }
 
   // ---------- list ----------
 
   function renderCategories() {
+    const present = new Set(tiles.map((t) => t.cat));
     cats.replaceChildren(
-      ...CATEGORIES.map(([key, name]) => {
+      ...CATEGORIES.filter(([key]) => key === 'all' || present.has(key)).map(([key, name]) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'cat';
@@ -73,9 +81,15 @@ export function setupGuide(actions) {
   const tiles = [];
 
   function renderGrid() {
-    for (const label of labels) {
-      const sign = data.signs[label.id];
-      if (!sign) continue;
+    // Signs the model knows and the app offers, ordered by category.
+    const known = new Map(labels.map((l) => [String(l.id), l]));
+    const order = CATEGORIES.map(([key]) => key);
+    const ids = Object.keys(lexicon.signs)
+      .filter((id) => known.has(id) && data.signs[id])
+      .sort((a, b) => order.indexOf(lexicon.signs[a].cat) - order.indexOf(lexicon.signs[b].cat));
+    for (const id of ids) {
+      const label = { ...known.get(id), word: lexicon.signs[id].word };
+      const sign = data.signs[id];
       const li = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
@@ -93,6 +107,9 @@ export function setupGuide(actions) {
       tiles.push({ li, canvas, label, cat: lexicon.signs[label.id]?.cat, frames: fs, box: bounds(fs), visible: false });
     }
     $('guide-count').textContent = `${tiles.length} إشارة`;
+    $('vocab-note').textContent = tiles.some((t) => t.cat === 'greet')
+      ? `أفهم هذه الإشارات فقط (${tiles.length})، من لغة الإشارة السعودية.`
+      : `أفهم هذه الإشارات فقط (${tiles.length})، من لغة الإشارة السعودية. الكلمات اليومية (التحيات والعائلة والمشاعر والحروف) قيد التدريب وستظهر هنا قريباً.`;
     observe();
   }
 
@@ -105,7 +122,7 @@ export function setupGuide(actions) {
     let shown = 0;
     for (const t of tiles) {
       const match = (category === 'all' || t.cat === category) &&
-        (!q || normalize(t.label.word).includes(q) || normalize(t.label.ar).includes(q));
+        (!q || normalize(t.label.word).includes(q) || normalize(t.label.ar ?? '').includes(q));
       t.li.hidden = !match;
       shown += match;
     }
