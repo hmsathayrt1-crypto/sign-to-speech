@@ -1,6 +1,6 @@
 // Dictionary panels for the one-hand modes: easy gestures (each phrase can be
-// changed), the user's own taught signs, and the letter handshapes drawn from
-// a typical ArASL2018 photo of each letter.
+// changed), the user's own taught signs, and a photo of each letter's
+// handshape (cropped from the ArASL2018 reference chart, CC BY 4.0).
 
 import { GESTURES } from './gestures.js';
 import { loadCustom, saveCustom } from './handreader.js';
@@ -135,19 +135,21 @@ export function setupHandGuide(actions) {
   async function renderLetters() {
     if (lettersDrawn) return;
     lettersDrawn = true;
-    const hands = await fetch('/guide/letters.json').then((r) => r.json()).catch(() => ({}));
+    const photos = await fetch('/guide/letters/index.json').then((r) => r.json()).catch(() => ({}));
     $('letter-grid').replaceChildren(
-      ...Object.entries(hands).sort(([a], [b]) => ORDER.indexOf(a) - ORDER.indexOf(b)).map(([letter, points]) => {
+      ...ORDER.filter((l) => photos[l]).map((letter) => {
         const li = el('li');
         const b = el('button', 'sign-tile');
         b.type = 'button';
-        const canvas = el('canvas');
-        canvas.setAttribute('aria-hidden', 'true');
-        b.append(canvas, el('span', 'sign-word letter-word', letter));
+        const img = el('img');
+        img.src = `/guide/letters/${photos[letter]}`;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        b.append(img, el('span', 'sign-word letter-word', letter));
         b.setAttribute('aria-label', `الحرف ${letter}`);
         b.addEventListener('click', () => actions.speak(letter));
         li.append(b);
-        requestAnimationFrame(() => drawHand(canvas, points));
         return li;
       }),
     );
@@ -159,50 +161,3 @@ export function setupHandGuide(actions) {
 }
 
 const ORDER = ['ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي', 'ى', 'ة', 'ال', 'لا'];
-
-const BONES = [
-  [0, 1], [1, 2], [2, 3], [3, 4],
-  [0, 5], [5, 6], [6, 7], [7, 8],
-  [5, 9], [9, 10], [10, 11], [11, 12],
-  [9, 13], [13, 14], [14, 15], [15, 16],
-  [13, 17], [0, 17], [17, 18], [18, 19], [19, 20],
-];
-const PALM = [0, 1, 5, 9, 13, 17];
-
-/** Draws one canonical hand (wrist at 0,0, y down) filling the canvas. */
-function drawHand(canvas, points) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.round(canvas.clientWidth * dpr);
-  canvas.height = Math.round(canvas.clientHeight * dpr);
-  const ctx = canvas.getContext('2d');
-  const xs = points.map((p) => p[0]);
-  const ys = points.map((p) => p[1]);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const pad = 0.16;
-  const scale = Math.min(canvas.width / (x1 - x0), canvas.height / (y1 - y0)) * (1 - 2 * pad);
-  const ox = (canvas.width - (x1 - x0) * scale) / 2 - x0 * scale;
-  const oy = (canvas.height - (y1 - y0) * scale) / 2 - y0 * scale;
-  const at = (i) => [ox + points[i][0] * scale, oy + points[i][1] * scale];
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  // Palm as a soft shape, so the hand reads as a hand, not a graph.
-  ctx.fillStyle = 'rgba(255, 176, 32, 0.14)';
-  ctx.beginPath();
-  PALM.forEach((i, k) => (k ? ctx.lineTo(...at(i)) : ctx.moveTo(...at(i))));
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = '#ffb020';
-  ctx.lineWidth = Math.max(3, scale * 0.09);
-  ctx.beginPath();
-  for (const [a, b] of BONES) {
-    ctx.moveTo(...at(a));
-    ctx.lineTo(...at(b));
-  }
-  ctx.stroke();
-  ctx.fillStyle = '#f4efe6';
-  for (const i of [4, 8, 12, 16, 20]) {
-    ctx.beginPath();
-    ctx.arc(...at(i), Math.max(3, scale * 0.07), 0, Math.PI * 2);
-    ctx.fill();
-  }
-}

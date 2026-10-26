@@ -2,7 +2,7 @@ import './style.css';
 import { createHandTracker, createTracker } from './tracker.js';
 import { clearCanvas, drawResult } from './draw.js';
 import { frameVector, hasLeftHand, hasRightHand } from './features.js';
-import { CONFIDENT, UNSURE, createRecognizer } from './recognizer.js';
+import { CONFIDENT, GUESS, UNSURE, createRecognizer } from './recognizer.js';
 import { speak, stopSpeaking } from './speech.js';
 import { buildSentence } from './sentence.js';
 import { registerServiceWorker, setupInstall } from './pwa.js';
@@ -155,11 +155,11 @@ async function say(text, units) {
   }
 }
 
-function accept(guess) {
+function accept(guess, sub = 'أُضيفت إلى الجملة.') {
   hideChoices();
   words.push({ id: guess.id, word: guess.word });
   renderTray();
-  setBoard(guess.word, 'أُضيفت إلى الجملة.');
+  setBoard(guess.word, sub);
   holdBoard(2500);
   say(guess.word);
 }
@@ -184,33 +184,11 @@ undoBtn.addEventListener('click', () => {
   renderTray();
 });
 
-// ---------- uncertain results ----------
+// ---------- choice buttons ----------
 
 function hideChoices() {
   choicesEl.hidden = true;
   choicesEl.replaceChildren();
-}
-
-function showChoices(ranked) {
-  const buttons = ranked.map((guess) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'choice';
-    b.textContent = guess.word;
-    b.addEventListener('click', () => accept(guess));
-    return b;
-  });
-  const none = document.createElement('button');
-  none.type = 'button';
-  none.className = 'choice choice-none';
-  none.textContent = 'ولا واحدة';
-  none.addEventListener('click', () => {
-    hideChoices();
-    setBoard('أعد الإشارة', 'أشِر ببطء ثم أنزل يديك.');
-    holdBoard(2000);
-  });
-  choicesEl.replaceChildren(...buttons, none);
-  choicesEl.hidden = false;
 }
 
 // ---------- practice (from the dictionary) ----------
@@ -268,9 +246,8 @@ function onRecognized(ranked) {
   const [top] = ranked;
   if (top.prob >= CONFIDENT) {
     accept(top);
-  } else if (top.prob >= UNSURE) {
-    setBoard(`${top.word}؟`, 'لست متأكداً. اختر الكلمة الصحيحة:');
-    showChoices(ranked);
+  } else if (top.prob >= GUESS) {
+    accept(top, 'أقرب كلمة فهمتها. إن كانت خطأ احذفها بزر ⌫.');
   } else {
     setBoard('لم أفهم', 'أعد الإشارة ببطء، ثم أنزل يديك.');
     holdBoard(2000);
@@ -357,10 +334,11 @@ for (const [id, e] of Object.entries(lexicon.signs)) if (e.cat === 'letter') LET
 
 function handFrame(now) {
   const result = handTracker.detectForVideo(mirroredFrame(), now);
-  // MediaPipe names hands assuming a mirrored selfie frame, which this is.
+  // On the mirrored frame MediaPipe's "Left" is the user's right hand
+  // (reported on a desktop webcam: the meters were swapped).
   const hands = { left: [], right: [] };
   result.landmarks.forEach((h, i) => {
-    const side = result.handednesses[i]?.[0]?.categoryName === 'Right' ? 'right' : 'left';
+    const side = result.handednesses[i]?.[0]?.categoryName === 'Left' ? 'right' : 'left';
     hands[side].push(h);
   });
   drawResult(overlay, video, { poseLandmarks: [], faceLandmarks: [], leftHandLandmarks: hands.left, rightHandLandmarks: hands.right });

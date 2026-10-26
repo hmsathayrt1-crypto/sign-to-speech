@@ -1139,8 +1139,13 @@ body.guide-open {
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
 }
 
-.letter-grid canvas {
-  aspect-ratio: 1;
+.letter-grid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  /* The reference photos are grey on white; dimmed so they sit on the dark board. */
+  filter: grayscale(1) brightness(0.92) contrast(1.05);
 }
 
 .letter-word {

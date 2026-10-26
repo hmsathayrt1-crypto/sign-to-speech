@@ -1,10 +1,7 @@
-"""Trains the letter classifier on ArASL2018 hand landmarks and exports ONNX.
+"""Trains the letter classifier on ArASL2018 hand landmarks and exports it to the browser.
 
     python train_hands.py eval     # hold out 20% of photos, report accuracy
     python train_hands.py final    # train on everything, export ../web/public/model/letters.{bin,json}
-
-Also writes ../web/public/guide/letters.json: one typical hand per letter
-(the photo closest to the class mean) for the dictionary drawings.
 
 The browser computes the same 63 features (handshape.js) and runs the
 network itself (handreader.js), so no ONNX runtime is needed for letters.
@@ -22,7 +19,6 @@ from handshape import HAND_DIM, hand_features
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT.parent / 'web/public/model'
-GUIDE = ROOT.parent / 'web/public/guide'
 
 torch.set_num_threads(4)
 torch.manual_seed(0)
@@ -126,24 +122,10 @@ def export(net, letters):
     print(f'exported {OUT / "letters.bin"} ({blob.nbytes // 1024} KB) with {len(letters)} letters')
 
 
-def typical_hands(points, right, labels, letters):
-    """The photo nearest each letter's mean shape, as canonical right-hand points."""
-    out = {}
-    feats = featurize(points, right)
-    for i, l in enumerate(letters):
-        f = feats[labels == i]
-        best = f[np.argmin(np.linalg.norm(f - np.median(f, 0), axis=1))]
-        out[l] = np.round(best.reshape(21, 3)[:, :2], 3).tolist()
-    GUIDE.mkdir(parents=True, exist_ok=True)
-    (GUIDE / 'letters.json').write_text(json.dumps(out, ensure_ascii=False))
-    print(f'wrote {GUIDE / "letters.json"}')
-
-
 def final():
     points, right, labels, letters = load()
     net = fit(points, right, labels, len(letters))
     export(net, letters)
-    typical_hands(points, right, labels, letters)
 
 
 if __name__ == '__main__':

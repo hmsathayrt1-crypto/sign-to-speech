@@ -7,7 +7,8 @@
 - يحوّل لغة الإشارة إلى كلام عربي مسموع.
 - الخطة والمراحل في `docs/PLAN.md`، وأي تغيير بالقرارات يُوثّق هناك.
 - `web/`: التطبيق (Vite)، ملفات ثابتة فقط. كل شيء يعمل داخل المتصفح.
-- **ممنوع (قرار المالك):** Workers AI أو أي نموذج مستضاف (OpenRouter وغيره). الجملة بقواعد (`web/src/sentence.js`)، والصوت صوت الجهاز أو مقاطع Piper الجاهزة.
+- **ممنوع (قرار المالك):** Workers AI أو أي نموذج مستضاف داخل التطبيق وقت التشغيل (OpenRouter وغيره). الجملة بقواعد (`web/src/sentence.js`).
+- **مسموح (قرار المالك 2026-10-26):** خدمة صوت مدفوعة (OpenAI أو ElevenLabs، ميزانية 1–5$) **لتوليد المقاطع مسبقاً** بـ `training/make_voice.py`؛ المفتاح من متغير بيئة ولا يصل للمتصفح. الأولوية: مقاطع الاستوديو ← صوت الجهاز ← Piper.
 - `training/`: استخراج النقاط والتدريب (Python). لا تعدّل `web/public/model/sign.onnx` يدوياً؛ يُصدَّر من `train.py`.
 - `training/features.py` و`web/src/features.js` متطابقان دائماً، وكذلك `training/handshape.py` و`web/src/handshape.js`؛ أي تغيير بواحد يتغيّر بالثاني.
 - ثلاثة أوضاع: «إشارات سهلة» (قواعد، `gestures.js`)، «حروف» (`train_hands.py` ← `public/model/letters.*`)، «كلمات» (KArSL، `train.py`).

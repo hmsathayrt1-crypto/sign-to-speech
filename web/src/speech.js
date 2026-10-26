@@ -1,6 +1,9 @@
-// Speaks Arabic with no server: the device's own Arabic voice when it has
-// one, otherwise the pre-generated Piper clips in /voice/ (one per word or
-// phrase, played in sequence). Resolves when speaking ends.
+// Speaks Arabic with no server, from pre-generated clips in /voice/ (one per
+// word or phrase, played in sequence) or the device's own Arabic voice.
+// Studio clips (OpenAI / ElevenLabs, see training/make_voice.py) come first;
+// the robotic offline Piper clips only when the device has no Arabic voice.
+// Text with no clip (a user's own phrase) uses the device voice.
+// Resolves when speaking ends.
 
 let clipIndex = null;
 
@@ -27,8 +30,13 @@ function speakWithDevice(text, voice) {
 
 let current = null;
 
+async function loadClips() {
+  clipIndex ??= await fetch('/voice/index.json').then((r) => r.json()).catch(() => ({}));
+  return clipIndex;
+}
+
 async function speakWithClips(units) {
-  clipIndex ??= await fetch('/voice/index.json').then((r) => r.json());
+  await loadClips();
   const files = units.map((u) => clipIndex[u]);
   if (files.some((f) => !f)) throw new Error('missing_clip');
   for (const file of files) {
@@ -48,6 +56,9 @@ async function speakWithClips(units) {
  * @param {string[]} units  the same text as clip units (see sentence.js)
  */
 export async function speak(text, units = [text]) {
+  const index = await loadClips();
+  const haveClips = units.every((u) => index[u]);
+  if (haveClips && index._voice && index._voice !== 'piper') return speakWithClips(units);
   const voice = arabicVoice();
   if (voice) {
     try {

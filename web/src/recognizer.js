@@ -17,6 +17,9 @@ const MAX_FRAMES = 75; // ~5 s; a longer stretch is cut and classified
 
 export const CONFIDENT = 0.6;
 export const UNSURE = 0.25;
+// Below CONFIDENT the best guess is still said (the owner prefers a guess
+// to being asked); below GUESS it is noise and nothing is said.
+export const GUESS = 0.15;
 
 // Explicit asset URLs: works both under Vite's dev server and in the build.
 ort.env.wasm.wasmPaths = { wasm: ortWasm, mjs: ortMjs };
